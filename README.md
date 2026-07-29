@@ -48,8 +48,9 @@ Claude Code を VSCode で使うための個人用拡張。
 ### 手順
 
 ```powershell
-# 1. リポジトリを取得
-cd d:\Document\GitHub
+# 1. リポジトリを取得（配置先は d:\dev で統一している）
+New-Item -ItemType Directory -Force -Path d:\dev
+cd d:\dev
 git clone <このリポジトリのURL> ai-tools
 cd ai-tools
 
@@ -60,6 +61,10 @@ powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
 ```
 
 インストール先は `%USERPROFILE%\.vscode\extensions\local.claude-config-viewer-<version>` になる。
+
+clone 先のパス自体はどこでも構わない（スクリプトは自身の位置から相対でリポジトリルートを解決する）。
+D ドライブが無い PC では `%USERPROFILE%\dev` などに読み替える。ただし `-Link` を使う場合は
+シンボリックリンクの参照先になるため、**あとで移動しないパス**を選ぶこと。
 
 ### インストール方法の選択
 
