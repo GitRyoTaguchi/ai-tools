@@ -1,0 +1,13 @@
+# 認証情報・会話ログは絶対に入れない
+.credentials.json
+*.jsonl
+
+# エディタ / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Node（現状ビルド工程は無いが、将来 vsce などを使う場合に備えて）
+node_modules/
+*.vsix

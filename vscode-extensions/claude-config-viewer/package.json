@@ -1,0 +1,97 @@
+{
+  "name": "claude-config-viewer",
+  "displayName": "Claude Config Viewer",
+  "description": "Claude Code のスキル・サブエージェント・ルール・コマンドのツリー表示と、コンテキスト使用量のステータスバー表示",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "claudeConfigViewer",
+          "title": "Claude 設定",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "claudeConfigViewer": [
+        {
+          "id": "claudeConfigViewer.tree",
+          "name": "スキル / エージェント / ルール"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "claudeConfigViewer.refresh",
+        "title": "Claude 設定: 更新",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "claudeConfigViewer.contextUsage.pick",
+        "title": "Claude コンテキスト使用量: セッションを選択"
+      },
+      {
+        "command": "claudeConfigViewer.contextUsage.refresh",
+        "title": "Claude コンテキスト使用量: 更新"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Config Viewer",
+      "properties": {
+        "claudeConfigViewer.contextUsage.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "ステータスバーに Claude Code のコンテキスト使用量を表示する"
+        },
+        "claudeConfigViewer.contextUsage.contextWindowSize": {
+          "type": "number",
+          "default": 200000,
+          "description": "コンテキストウィンドウのトークン数。1M コンテキストのモデルを使う場合は 1000000 にする"
+        },
+        "claudeConfigViewer.contextUsage.pollIntervalMs": {
+          "type": "number",
+          "default": 3000,
+          "minimum": 500,
+          "description": "トランスクリプトを確認する間隔 (ミリ秒)。ウィンドウが非フォーカスのときは自動で 4 倍に伸びる"
+        },
+        "claudeConfigViewer.contextUsage.warnThreshold": {
+          "type": "number",
+          "default": 70,
+          "description": "この使用率 (%) を超えるとステータスバーを警告色にする"
+        },
+        "claudeConfigViewer.contextUsage.errorThreshold": {
+          "type": "number",
+          "default": 90,
+          "description": "この使用率 (%) を超えるとステータスバーをエラー色にする"
+        },
+        "claudeConfigViewer.contextUsage.includeOutputTokens": {
+          "type": "boolean",
+          "default": false,
+          "description": "直近の応答の output トークンを使用量に加算する"
+        },
+        "claudeConfigViewer.contextUsage.includeTerminalSessions": {
+          "type": "boolean",
+          "default": false,
+          "description": "ターミナルから起動した claude セッションも表示対象にする"
+        }
+      }
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "claudeConfigViewer.refresh",
+          "when": "view == claudeConfigViewer.tree",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}
