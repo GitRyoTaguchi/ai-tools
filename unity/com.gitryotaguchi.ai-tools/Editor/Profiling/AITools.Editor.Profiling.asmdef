@@ -1,0 +1,11 @@
+{
+    "name": "AITools.Editor.Profiling",
+    "rootNamespace": "AITools.Editor.Profiling",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": []
+}
