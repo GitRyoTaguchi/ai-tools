@@ -20,13 +20,25 @@ AI 関連のスクリプトや設定を追加する場合はここに集約す�
 
 ### 導入
 
-1. `Packages/manifest.json` の `dependencies` に追加する（非公開リポジトリなので Git の認証が必要）。
+1. `Packages/manifest.json` に追加する（非公開リポジトリなので Git の認証が必要）。
 
    ```json
-   "com.gitryotaguchi.ai-tools": "https://github.com/GitRyoTaguchi/ai-tools.git?path=/unity-AITools"
+   {
+     "scopedRegistries": [
+       {
+         "name": "OpenUPM",
+         "url": "https://package.openupm.com",
+         "scopes": ["io.github.hatayama.uloopmcp"]
+       }
+     ],
+     "dependencies": {
+       "com.gitryotaguchi.ai-tools": "https://github.com/GitRyoTaguchi/ai-tools.git?path=/unity-AITools"
+     }
+   }
    ```
 
-2. uLoop カスタムツールを使う場合は [unity-cli-loop](https://github.com/hatayama/unity-cli-loop)（`io.github.hatayama.uloopmcp`）も導入する。未導入なら該当アセンブリはコンパイルされない。
+   依存している [unity-cli-loop](https://github.com/hatayama/unity-cli-loop)（`io.github.hatayama.uloopmcp`）は OpenUPM から自動で入る。`scopedRegistries` が無いと解決に失敗する。
+2. `uloop` CLI が未導入なら導入する。
 3. `uloop skills install --claude` でスキルをプロジェクトへ配置する。
 4. プロジェクトの `.gitignore` に `/ProfilerCaptures/` を追加する。
 

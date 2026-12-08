@@ -5,6 +5,7 @@
     "description": "AIと連携するUnity Editorツール(uLoopカスタムツール、プロファイラー録画、AIBridge)",
     "unity": "6000.0",
     "dependencies": {
+        "io.github.hatayama.uloopmcp": "3.16.0",
         "com.unity.nuget.newtonsoft-json": "3.2.1",
         "com.unity.modules.animation": "1.0.0",
         "com.unity.modules.uielements": "1.0.0"
