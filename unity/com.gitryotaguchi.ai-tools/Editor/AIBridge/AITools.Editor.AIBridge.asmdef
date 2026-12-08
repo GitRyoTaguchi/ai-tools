@@ -1,0 +1,11 @@
+{
+    "name": "AITools.Editor.AIBridge",
+    "rootNamespace": "AITools.Editor.AIBridge",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": []
+}

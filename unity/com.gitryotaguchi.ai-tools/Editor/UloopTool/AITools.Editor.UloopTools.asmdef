@@ -1,0 +1,21 @@
+{
+    "name": "AITools.Editor.UloopTools",
+    "rootNamespace": "AITools.Editor",
+    "references": [
+        "UnityCLILoop.ToolContracts"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "AITOOLS_ULOOP"
+    ],
+    "versionDefines": [
+        {
+            "name": "io.github.hatayama.uloopmcp",
+            "expression": "",
+            "define": "AITOOLS_ULOOP"
+        }
+    ]
+}
