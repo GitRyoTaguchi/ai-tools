@@ -6,7 +6,7 @@ AI 関連のスクリプトや設定を追加する場合はここに集約す�
 
 | 収録物 | 場所 | 使い方 |
 | --- | --- | --- |
-| Unity Editor ツール | `unity/com.gitryotaguchi.ai-tools/` | Unity のパッケージとして参照する |
+| Unity Editor ツール | `unity-AITools/` | Unity のパッケージとして参照する |
 | Claude Code の共通設定 | `claude/` | `scripts/install-claude.ps1` で `~/.claude` へコピーする |
 | VSCode 拡張 | `vscode-extensions/` | `scripts/install-extension.ps1` でインストールする |
 
@@ -15,7 +15,7 @@ AI 関連のスクリプトや設定を追加する場合はここに集約す�
 | 機能 | 内容 |
 | --- | --- |
 | uLoop カスタムツール | `object-detail` `edit-object` `export-prefab` `import-prefab` `anim-detail` `edit-anim-clip` `edit-anim-controller` `play-anim` |
-| プロファイラー録画 | `Tools/AITools/プロファイラー録画`。結果は `profiler-read` スキルで読む |
+| プロファイラー録画 | `Tools/AITools/プロファイラー録画`。結果は同梱の `profiler-read` スキルで読む |
 | AIBridge | Editor から Claude CLI を呼ぶ窓口（`AITools.Editor.AIBridge.AIClient`） |
 
 ### 導入
@@ -23,21 +23,21 @@ AI 関連のスクリプトや設定を追加する場合はここに集約す�
 1. `Packages/manifest.json` の `dependencies` に追加する（非公開リポジトリなので Git の認証が必要）。
 
    ```json
-   "com.gitryotaguchi.ai-tools": "https://github.com/GitRyoTaguchi/ai-tools.git?path=/unity/com.gitryotaguchi.ai-tools"
+   "com.gitryotaguchi.ai-tools": "https://github.com/GitRyoTaguchi/ai-tools.git?path=/unity-AITools"
    ```
 
 2. uLoop カスタムツールを使う場合は [unity-cli-loop](https://github.com/hatayama/unity-cli-loop)（`io.github.hatayama.uloopmcp`）も導入する。未導入なら該当アセンブリはコンパイルされない。
 3. `uloop skills install --claude` でスキルをプロジェクトへ配置する。
 4. プロジェクトの `.gitignore` に `/ProfilerCaptures/` を追加する。
 
-ツールを編集するときは、参照を一時的に `file:<ai-tools の絶対パス>/unity/com.gitryotaguchi.ai-tools` に切り替える。
+ツールを編集するときは、参照を一時的に `file:<ai-tools の絶対パス>/unity-AITools` に切り替える。
 
 ## Claude Code の共通設定
 
 | ファイル | 内容 |
 | --- | --- |
 | `claude/CLAUDE.md` | 全プロジェクト共通のルール |
-| `claude/skills/` | `coding` `review` `implement-with-review` `profiler-read` |
+| `claude/skills/` | `coding` `review` `implement-with-review` |
 | `claude/agents/code-reviewer.md` | レビュー専門のサブエージェント |
 | `claude/notify.ps1` / `claude/statusline.ps1` | 通知とステータスライン |
 | `claude/settings.template.json` | `settings.json` のひな形（`{{HOME}}` はインストール時に置換） |
@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install-claude.ps1 -OverwriteSe
 ai-tools/
 ├── README.md                          # このファイル（移植手順を含む）
 ├── claude/                            # ~/.claude へ配置する共通設定
-├── unity/                             # Unity パッケージ
+├── unity-AITools/                     # Unity パッケージ
 ├── scripts/
 │   ├── install-claude.ps1             # claude/ を ~/.claude へコピー
 │   ├── install-extension.ps1          # 拡張をエディタへインストール
