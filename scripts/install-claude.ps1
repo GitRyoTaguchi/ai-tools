@@ -28,7 +28,7 @@ function Install-File([string]$From, [string]$Relative) {
     Write-Host "installed: $Relative"
 }
 
-Get-ChildItem $source -Recurse -File | Where-Object Name -ne 'settings.template.json' | ForEach-Object {
+Get-ChildItem $source -Recurse -File | Where-Object Name -notin 'settings.template.json', 'README.md' | ForEach-Object {
     Install-File $_.FullName $_.FullName.Substring($source.Length + 1)
 }
 
