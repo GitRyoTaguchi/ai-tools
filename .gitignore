@@ -8,6 +8,6 @@
 Thumbs.db
 desktop.ini
 
-# Node（現状ビルド工程は無いが、将来 vsce などを使う場合に備えて）
+# Node と VSIX（VSIX はマネージャーやスクリプトが一時フォルダに作る。手で作ったものもコミットしない）
 node_modules/
 *.vsix
