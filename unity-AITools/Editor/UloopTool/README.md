@@ -20,6 +20,8 @@
 
 ### アニメーション
 
+https://github.com/user-attachments/assets/e80a6309-27bb-4fc7-820d-7959dc218b93
+
 | コマンド | 役割 |
 | --- | --- |
 | [`anim-detail`](Animation/Detail/Skill/SKILL.md) | AnimatorController と AnimationClip の中身を取得する |
