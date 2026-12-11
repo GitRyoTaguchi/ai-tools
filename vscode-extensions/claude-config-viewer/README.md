@@ -1,6 +1,6 @@
 # Claude Config Viewer
 
-Claude Code を VSCode で使うための個人用拡張。
+Claude Code を VSCode で使うための個人用拡張。[AI Tools マネージャー](../ai-tools-manager/README.md)のサイドバーに入る。
 
 [← リポジトリの README](../../README.md) / [インストール](#インストール)
 
@@ -27,7 +27,7 @@ VSCode の Claude Code 拡張には `/context` 相当のモーダルはあるが
 
 ### 2. Claude 設定のツリー表示
 
-アクティビティバーの「Claude 設定」から、以下をツリー表示する。クリックでファイルを開ける。
+アクティビティバーの「AI Tools」の中の「スキル / エージェント / ルール」ビューに、以下をツリー表示する。クリックでファイルを開ける。
 
 - スキル（`skills/*/SKILL.md`）
 - サブエージェント（`agents/*.md`）
@@ -38,7 +38,11 @@ VSCode の Claude Code 拡張には `/context` 相当のモーダルはあるが
 
 ## 設定
 
-すべて `claudeConfigViewer.contextUsage.*`。
+| 設定 | 既定値 | 説明 |
+| --- | --- | --- |
+| `aiTools.tools.claudeConfigViewer.enabled` | `true` | 拡張全体の有効/無効。`false` でツリービューを隠し、ツリーの更新とステータスバーも止める。AI Tools のツール管理ビューから切り替えられる |
+
+以下はすべて `claudeConfigViewer.contextUsage.*`。
 
 | 設定 | 既定値 | 説明 |
 | --- | --- | --- |
@@ -90,86 +94,42 @@ Claude Code がローカルに書き出すファイルを読んでいる。拡�
 
 ## インストール
 
-[リポジトリを取得](../../README.md#取得)してから、そのルートで実行する。
+[AI Tools マネージャー](../ai-tools-manager/README.md#インストール)を入れてから、サイドバーの「ツール管理」で
+Claude Config Viewer の「インストール」ボタンを押す。更新・アンインストールも同じビューから行う。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
-```
-
-実行後、VSCode で Ctrl+Shift+P → "Developer: Reload Window"。
-インストール先は `%USERPROFILE%\.vscode\extensions\local.claude-config-viewer-<version>` になる。
+この拡張は `extensionDependencies` でマネージャーに依存しているため、マネージャーが無いと有効にならない。
 
 ### 前提
 
-- Windows + PowerShell（スクリプトは Windows 前提。macOS / Linux は後述）
-- VSCode（または Cursor / Windsurf）がインストール済みで、**一度は起動している**こと
-  - `~/.vscode/extensions` は初回起動時に作られるため、未起動だとスクリプトがエラーになる
 - Claude Code CLI がインストール済みで、一度は実行していること
   - 拡張は `~/.claude/sessions` と `~/.claude/projects` を読むため、これらが無いとコンテキスト表示は出ない（ツリー表示は動く）
-- Node.js は**不要**。ビルド工程は無く、素の JavaScript をそのまま配置している
+- VSIX の作成に Node.js（`npx`）が必要（マネージャーの前提と同じ）
 
-### インストール方法の選択
+### 開発中
 
-| 方法 | コマンド | 使いどころ |
-| --- | --- | --- |
-| コピー（既定） | `install-extension.ps1` | 普通に使うだけの PC。管理者権限不要 |
-| シンボリックリンク | `install-extension.ps1 -Link` | 拡張を編集する PC。リポジトリを直接編集すれば再インストール不要（Windows の開発者モード有効化、または管理者権限が必要） |
-
-### VSCode 以外のエディタ
+リポジトリを直接編集しながら使う場合は、シンボリックリンクで入れる（Node.js 不要）。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Editor cursor
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Editor windsurf
+powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Name claude-config-viewer -Link
 ```
 
-### macOS / Linux の場合
+編集後は VSCode で Developer: Reload Window。外すときは `scripts\uninstall-extension.ps1`。
 
-スクリプトは Windows 用なので、フォルダを手でコピーする。
+### 0.1.x（publisher が `local`）からの移行
 
-```bash
-# <version> は package.json の version に合わせる
-cp -r vscode-extensions/claude-config-viewer \
-      ~/.vscode/extensions/local.claude-config-viewer-<version>
-```
+0.1.x は publisher が `local` で、`%USERPROFILE%\.vscode\extensions\local.claude-config-viewer-0.1.0` に
+コピーで入れていた。新しい版（`gitryotaguchi.claude-config-viewer`）と同時に入っているとビューとコマンドが重複する。
 
-拡張のコードは `os.homedir()` と `path` を使っているためパス自体は OS 非依存だが、macOS / Linux での動作は未検証。
-
-### アンインストール
+- マネージャーが起動時に旧版を見つけて削除するか尋ねる。マネージャーからインストールするときも先に削除する
+- それで消えない場合（VSCode に登録されていないコピーなど）は、スクリプトでフォルダを消す
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\uninstall-extension.ps1
+powershell -ExecutionPolicy Bypass -File scripts\uninstall-extension.ps1 -Publisher local
 ```
 
-`-Link` はリポジトリがシンボリックリンクの参照先になるため、**あとで移動しないパス**に clone すること。
-
-## 更新のしかた
-
-### リポジトリ側を編集した場合
-
-```powershell
-git pull
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1   # 上書き再配置
-# VSCode で Developer: Reload Window
-```
-
-`-Link` でインストールしてある場合は再インストール不要。Reload Window だけでよい。
-
-### 拡張ディレクトリ側を直接編集してしまった場合
-
-`~/.vscode/extensions/local.claude-config-viewer-<version>` を直接いじると、次回の
-`install-extension.ps1` で消えるので、必ずリポジトリ側へ反映してからインストールし直す。
-
-```powershell
-Copy-Item "$env:USERPROFILE\.vscode\extensions\local.claude-config-viewer-<version>\*.js" `
-          -Destination .\vscode-extensions\claude-config-viewer\ -Force
-```
-
-### バージョンを上げる場合
-
-`package.json` の `version` を変更する。インストール先フォルダ名にバージョンが入るため、
-`install-extension.ps1` が古いバージョンのフォルダを自動で削除してから配置する。
+設定キー（`claudeConfigViewer.contextUsage.*`）は変えていないので、ユーザー設定はそのまま使える。
 
 ## 注意点
 
-- この拡張は Marketplace 経由ではなく拡張ディレクトリへの直置きで動かしている。**VSCode の更新や拡張の同期設定によって消えることがある**ため、消えたら `install-extension.ps1` を再実行する
+- Marketplace には公開していない。拡張の同期（Settings Sync）で他の PC に入るとは限らないので、PC ごとにマネージャーから入れる
 - `~/.claude/sessions/*.json` と `~/.claude/projects/**/*.jsonl` は Claude Code の内部仕様であり、将来フォーマットが変わる可能性がある。変わった場合はコンテキスト使用量の表示が消えるだけで、VSCode の動作には影響しないようにしてある

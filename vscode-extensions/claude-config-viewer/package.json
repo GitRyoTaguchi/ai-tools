@@ -2,29 +2,28 @@
   "name": "claude-config-viewer",
   "displayName": "Claude Config Viewer",
   "description": "Claude Code のスキル・サブエージェント・ルール・コマンドのツリー表示と、コンテキスト使用量のステータスバー表示",
-  "version": "0.1.0",
-  "publisher": "local",
+  "version": "0.2.0",
+  "publisher": "gitryotaguchi",
   "engines": {
     "vscode": "^1.80.0"
   },
   "categories": ["Other"],
   "main": "./extension.js",
   "activationEvents": ["onStartupFinished"],
+  "extensionDependencies": ["gitryotaguchi.ai-tools-manager"],
+  "aiTools": {
+    "category": "Claude",
+    "order": 10,
+    "enabledSetting": "aiTools.tools.claudeConfigViewer.enabled"
+  },
   "contributes": {
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "claudeConfigViewer",
-          "title": "Claude 設定",
-          "icon": "media/icon.svg"
-        }
-      ]
-    },
     "views": {
-      "claudeConfigViewer": [
+      "aiTools": [
         {
           "id": "claudeConfigViewer.tree",
-          "name": "スキル / エージェント / ルール"
+          "name": "スキル / エージェント / ルール",
+          "icon": "media/icon.svg",
+          "when": "config.aiTools.tools.claudeConfigViewer.enabled"
         }
       ]
     },
@@ -46,6 +45,11 @@
     "configuration": {
       "title": "Claude Config Viewer",
       "properties": {
+        "aiTools.tools.claudeConfigViewer.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Claude Config Viewer を有効にする。false にするとツリービューを隠し、ツリーの更新とステータスバーのコンテキスト使用量も止める。AI Tools のツール管理ビューから切り替えられる"
+        },
         "claudeConfigViewer.contextUsage.enabled": {
           "type": "boolean",
           "default": true,
