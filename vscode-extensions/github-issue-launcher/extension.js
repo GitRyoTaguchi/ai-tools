@@ -4,6 +4,7 @@ const { DetailPanel } = require('./detailPanel');
 const { editFilter } = require('./filters');
 const actions = require('./actions');
 const launcher = require('./launcher');
+const { TOOL_ENABLED_SETTING, isToolEnabled } = require('./enabledSetting');
 
 /**
  * Issue / PR ランチャーの入口。ツリー・詳細・コマンドを登録し、
@@ -25,11 +26,11 @@ class RefreshTimer {
         this.timer = null;
     }
 
-    /** 設定と表示状態に合わせてタイマーを張り直す */
+    /** 設定・有効/無効・表示状態に合わせてタイマーを張り直す */
     restart() {
         this.stop();
         const minutes = vscode.workspace.getConfiguration(CONFIG_SECTION).get('refreshIntervalMinutes', 5);
-        if (minutes <= 0 || !this.treeView.visible) return;
+        if (minutes <= 0 || !isToolEnabled() || !this.treeView.visible) return;
         this.timer = setInterval(this.refresh, minutes * 60 * 1000);
     }
 
@@ -70,6 +71,11 @@ function activate(context) {
     const refreshTimer = new RefreshTimer(treeView, () => provider.reload());
     refreshTimer.restart();
 
+    /** 無効のときは gh・git を呼ばないよう、自動の再読み込みを止める */
+    const reloadIfEnabled = () => {
+        if (isToolEnabled()) provider.reload();
+    };
+
     /** コマンドの失敗（gh 未ログインなど）をエラー通知にする */
     const guard = task => async (...args) => {
         try {
@@ -97,11 +103,17 @@ function activate(context) {
             vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(node.workspace.path), { forceNewWindow: true })),
         treeView.onDidChangeVisibility(() => refreshTimer.restart()),
         vscode.workspace.onDidChangeConfiguration(event => {
+            if (event.affectsConfiguration(TOOL_ENABLED_SETTING)) {
+                refreshTimer.restart();
+                reloadIfEnabled();
+                consumePendingLaunches(context);
+                return;
+            }
             if (event.affectsConfiguration(`${CONFIG_SECTION}.refreshIntervalMinutes`)) refreshTimer.restart();
             if (event.affectsConfiguration(`${CONFIG_SECTION}.idleBranchPatterns`)
-                || event.affectsConfiguration(`${CONFIG_SECTION}.allowedAuthorAssociations`)) provider.reload();
+                || event.affectsConfiguration(`${CONFIG_SECTION}.allowedAuthorAssociations`)) reloadIfEnabled();
         }),
-        vscode.workspace.onDidChangeWorkspaceFolders(() => provider.reload()),
+        vscode.workspace.onDidChangeWorkspaceFolders(reloadIfEnabled),
         // 既に開いていたウィンドウが vscode.openFolder で前面に出た場合は、フォーカス取得時に要求を拾う
         vscode.window.onDidChangeWindowState(state => {
             if (state.focused) consumePendingLaunches(context);
@@ -111,8 +123,9 @@ function activate(context) {
     consumePendingLaunches(context);
 }
 
-/** 他ウィンドウからの起動要求を処理する。失敗は通知するだけにして拡張の動作は止めない */
+/** 他ウィンドウからの起動要求を処理する。無効のときは何もしない。失敗は通知するだけにして拡張の動作は止めない */
 async function consumePendingLaunches(context) {
+    if (!isToolEnabled()) return;
     try {
         await launcher.consumePendingLaunches(context);
     } catch (error) {

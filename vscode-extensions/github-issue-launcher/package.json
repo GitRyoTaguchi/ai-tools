@@ -16,8 +16,9 @@
   "activationEvents": ["onStartupFinished"],
   "extensionDependencies": ["gitryotaguchi.ai-tools-manager"],
   "aiTools": {
-    "displayName": "Issue / PR ランチャー",
-    "description": "Issue・PR の一覧と、Issue から Claude Code の対応セッションを起動する"
+    "category": "GitHub",
+    "order": 20,
+    "enabledSetting": "aiTools.tools.githubIssueLauncher.enabled"
   },
   "contributes": {
     "views": {
@@ -26,7 +27,8 @@
           "id": "githubIssueLauncher.items",
           "name": "Issue / PR",
           "icon": "media/icon.svg",
-          "contextualTitle": "Issue / PR ランチャー"
+          "contextualTitle": "Issue / PR ランチャー",
+          "when": "config.aiTools.tools.githubIssueLauncher.enabled"
         }
       ]
     },
@@ -127,6 +129,11 @@
     "configuration": {
       "title": "Issue / PR ランチャー",
       "properties": {
+        "aiTools.tools.githubIssueLauncher.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Issue / PR ランチャーを有効にする。false にするとビューを隠し、一覧の定期更新と別ウィンドウからの起動要求の受け取りも止める。AI Tools のツール管理ビューから切り替えられる"
+        },
         "githubIssueLauncher.launchMode": {
           "type": "string",
           "enum": ["chatTab", "terminal"],

@@ -16,7 +16,7 @@ Issue・PR の作成や編集、コメント投稿、worktree の作成・削除
 
 ## 画面
 
-ビューは AI ツールマネージャー（`gitryotaguchi.ai-tools-manager`）のコンテナ `aiTools` の中に「Issue / PR」として出る。
+ビューは AI Tools マネージャー（`gitryotaguchi.ai-tools-manager`）のコンテナ `aiTools` の中に「Issue / PR」として出る。
 
 ```
 Issue / PR                     GitRyoTaguchi/ai-tools      [フィルタ] [更新]
@@ -71,10 +71,11 @@ Claude Code のチャットタブ（`vscode://anthropic.claude-code/open?prompt=
 
 ## 設定
 
-すべて `githubIssueLauncher.*`。
+有効/無効以外は `githubIssueLauncher.*`。
 
 | 設定 | 既定値 | 説明 |
 | --- | --- | --- |
+| `aiTools.tools.githubIssueLauncher.enabled` | `true` | 拡張を有効にする。`false` にするとビューを隠し、一覧の定期更新と別ウィンドウからの起動要求の受け取りも止める。AI Tools のツール管理ビューから切り替えられる |
 | `launchMode` | `chatTab` | `chatTab`: チャットタブをプロンプト入力済みで開く（送信は手動）/ `terminal`: 統合ターミナルで `claude` CLI を起動（プロンプトは即送信される） |
 | `terminalCommand` | `claude` | `terminal` のときに起動する CLI。PATH に無ければフルパス |
 | `terminalArgs` | `["--permission-mode", "plan"]` | `terminal` のときの引数（末尾にプロンプトが付く）。即送信されるので既定はプランモード |
@@ -127,32 +128,36 @@ Claude Code のチャットタブ（`vscode://anthropic.claude-code/open?prompt=
   ターミナルから起動したセッションに VSCode の差分表示などの IDE 連携が効くかは未検証
 - **セッションの判定**: セッションの `cwd` は起動時のフォルダなので、セッションの途中で `cd` した先は判定できない
 - **複数フォルダのワークスペース**: 先頭のフォルダのリポジトリだけを対象にする
-- AI ツールマネージャー（Issue #6）が入っていないと、`extensionDependencies` のためこの拡張は有効にならない
+- AI Tools マネージャーが入っていないと、`extensionDependencies` のためこの拡張は有効にならない
 - macOS / Linux では未検証
 
 ## インストール
 
-先に AI ツールマネージャー（`gitryotaguchi.ai-tools-manager`）をインストールしておく。
-[リポジトリを取得](../../README.md#取得)してから、そのルートで実行する。
+[AI Tools マネージャー](../ai-tools-manager/README.md#インストール)を入れてから、サイドバーの「ツール管理」で
+Issue / PR ランチャーの「インストール」ボタンを押す。更新・アンインストール・有効/無効の切り替えも同じビューから行う。
+
+この拡張は `extensionDependencies` でマネージャーに依存しているため、マネージャーが無いと有効にならない。
+
+### 開発中
+
+リポジトリを直接編集しながら使う場合は、シンボリックリンクで入れる（Node.js 不要）。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Name github-issue-launcher
+powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Name github-issue-launcher -Link
 ```
 
-実行後、VSCode で Ctrl+Shift+P → "Developer: Reload Window"。
-インストール先は `%USERPROFILE%\.vscode\extensions\gitryotaguchi.github-issue-launcher-<version>` になる。
-`-Link`・`-Editor`・アンインストール・更新のしかたは [Claude Config Viewer の README](../claude-config-viewer/README.md#インストール) と同じ（`-Name github-issue-launcher` を付ける）。
+編集後は VSCode で Developer: Reload Window。外すときは `scripts\uninstall-extension.ps1 -Name github-issue-launcher`。
 
 ### 前提
 
 - [gh CLI](https://cli.github.com/) がインストール済みで、`gh auth login` 済みであること
 - git が PATH にあること
 - Claude Code の VSCode 拡張（`anthropic.claude-code`）。`launchMode` が `terminal` のときは `claude` CLI
-- Node.js は不要（ビルド工程なし、素の JavaScript）
+- VSIX の作成に Node.js（`npx`）が必要（マネージャーの前提と同じ）。拡張自体はビルド工程なしの素の JavaScript
 
 ## 手で確かめる手順
 
-1. 上記のとおりインストールし、Reload Window。マネージャーのコンテナに「Issue / PR」が出て、Issue・PR・ワークスペースが並ぶこと
+1. ツール管理ビューからインストールし、必要なら Reload Window。マネージャーのサイドバーに「Issue / PR」が出て、Issue・PR・ワークスペースが並ぶこと。ツール管理ビューで無効にするとビューが消えること
 2. Issue 行をクリック → 詳細が開き、本文・コメントが読めること。PR ならインラインコメントのファイル名で該当行が開くこと
 3. **今のウィンドウ**のフォルダを作業先にして Issue の「対応」→ ブランチが作られ、チャットタブがプロンプト入力済みで開くこと（自動送信されないこと）
 4. **別の worktree（どのウィンドウでも開いていない）**を作業先にして「対応」→ 新しいウィンドウが開き、そこでチャットタブが開くこと
