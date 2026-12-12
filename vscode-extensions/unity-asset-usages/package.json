@@ -1,0 +1,161 @@
+{
+  "name": "unity-asset-usages",
+  "displayName": "Unity Asset Usages",
+  "description": "C# スクリプトを使っている Unity のアセット（Prefab・シーン・ScriptableObject など）を CodeLens とビューで表示し、起動中の Unity Editor で開く",
+  "version": "0.1.0",
+  "publisher": "gitryotaguchi",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "extensionDependencies": ["gitryotaguchi.ai-tools-manager"],
+  "aiTools": {
+    "category": "Unity",
+    "order": 30,
+    "enabledSetting": "aiTools.tools.unityAssetUsages.enabled"
+  },
+  "activationEvents": [
+    "workspaceContains:ProjectSettings/ProjectVersion.txt",
+    "workspaceContains:*/ProjectSettings/ProjectVersion.txt"
+  ],
+  "contributes": {
+    "views": {
+      "aiTools": [
+        {
+          "id": "unityAssetUsages.usages",
+          "name": "Unity アセット参照",
+          "icon": "media/icon.svg",
+          "when": "config.aiTools.tools.unityAssetUsages.enabled && unityAssetUsages.hasUnityProject"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "unityAssetUsages.showUsages",
+        "title": "Unity アセット参照: このスクリプトの使用箇所を表示"
+      },
+      {
+        "command": "unityAssetUsages.rebuildIndex",
+        "title": "Unity アセット参照: インデックスを再構築",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "unityAssetUsages.openAssetInUnity",
+        "title": "Unity アセット参照: 選択中のアセットを Unity で開く"
+      },
+      {
+        "command": "unityAssetUsages.openTarget",
+        "title": "Unity で開く"
+      },
+      {
+        "command": "unityAssetUsages.openYaml",
+        "title": "YAML を開く"
+      },
+      {
+        "command": "unityAssetUsages.copyPath",
+        "title": "パスをコピー"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "unityAssetUsages.showUsages",
+          "when": "editorLangId == csharp"
+        },
+        {
+          "command": "unityAssetUsages.openTarget",
+          "when": "false"
+        },
+        {
+          "command": "unityAssetUsages.openYaml",
+          "when": "false"
+        },
+        {
+          "command": "unityAssetUsages.copyPath",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "unityAssetUsages.rebuildIndex",
+          "when": "view == unityAssetUsages.usages",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "unityAssetUsages.openTarget",
+          "when": "view == unityAssetUsages.usages && viewItem == unityAssetUsages.target",
+          "group": "navigation@1"
+        },
+        {
+          "command": "unityAssetUsages.openYaml",
+          "when": "view == unityAssetUsages.usages && viewItem == unityAssetUsages.target",
+          "group": "navigation@2"
+        },
+        {
+          "command": "unityAssetUsages.copyPath",
+          "when": "view == unityAssetUsages.usages && viewItem == unityAssetUsages.target",
+          "group": "9_copy"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "unityAssetUsages.openAssetInUnity",
+          "when": "unityAssetUsages.hasUnityProject && resourceExtname =~ /^\\.(prefab|unity|asset|controller|anim|playable)$/",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "unityAssetUsages.openAssetInUnity",
+          "when": "unityAssetUsages.hasUnityProject && resourceExtname =~ /^\\.(prefab|unity|asset|controller|anim|playable)$/"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Unity Asset Usages",
+      "properties": {
+        "aiTools.tools.unityAssetUsages.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Unity Asset Usages を有効にする。false にするとビューを隠し、インデックス作成・ファイル監視・CodeLens も止める。AI Tools のツール管理ビューから切り替えられる"
+        },
+        "unityAssetUsages.codeLens.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "スクリプトのクラス宣言の上に、Unity アセットでの使用数を CodeLens で表示する"
+        },
+        "unityAssetUsages.codeLens.showZero": {
+          "type": "boolean",
+          "default": false,
+          "description": "使用箇所が 0 件のスクリプトにも「Unity: 使用なし」と表示する"
+        },
+        "unityAssetUsages.scanFolders": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["Assets", "Packages"],
+          "description": "走査するフォルダ（Unity プロジェクトのルートからの相対パス。先頭の 1 階層だけ指定できる）"
+        },
+        "unityAssetUsages.fileExtensions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [".prefab", ".unity", ".asset", ".controller", ".anim", ".playable"],
+          "description": "走査するファイルの拡張子"
+        },
+        "unityAssetUsages.excludeFolders": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["Library", "Temp", "Logs", "obj"],
+          "description": "走査しないフォルダ名（どの階層にあっても除外する）。. で始まるフォルダと ~ で終わるフォルダは常に除外する"
+        },
+        "unityAssetUsages.uloopPath": {
+          "type": "string",
+          "default": "uloop",
+          "description": "uloop CLI の実行ファイル。PATH に無い場合はフルパスを指定する"
+        }
+      }
+    }
+  }
+}
