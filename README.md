@@ -20,6 +20,7 @@ AI 関連の自作ツール・設定をまとめたリポジトリ。AI 関連�
 | --- | --- |
 | [Claude Code の共通設定](claude/README.md) | ルール、スキル、サブエージェント、通知などを `~/.claude` へ配置する |
 | [Claude Config Viewer](vscode-extensions/claude-config-viewer/README.md) | VSCode でコンテキスト使用量と Claude の設定一覧を表示する |
+| [Unity Asset Usages](vscode-extensions/unity-asset-usages/README.md) | C# スクリプトを使っている Prefab・シーン・アセットを VSCode に表示し、Unity で開く |
 
 ## 取得
 
