@@ -11,6 +11,7 @@ AI と連携する Unity Editor ツールのパッケージ（`com.gitryotaguchi
 | [uLoop カスタムツール](Editor/UloopTool/README.md) | Prefab・シーン・アニメーションを CLI から調べて編集する | `uloop` CLI |
 | [プロファイラー録画](Editor/Profiling/README.md) | 重いフレームの前後を保存する | なし |
 | [AIBridge](Editor/AIBridge/README.md) | Editor ツールから Claude を呼び出す | Claude Code CLI |
+| [コード規約と静的解析](CodeRules/README.md) | 規約ファイルに沿った Roslyn アナライザの診断をコンパイル時に出す | プロジェクト規約 `.ai-tools/code-rules.json` |
 
 ## 導入
 
@@ -37,6 +38,7 @@ AI と連携する Unity Editor ツールのパッケージ（`com.gitryotaguchi
 2. その PC に `uloop` コマンドが無ければ、`Window > Unity CLI Loop > Settings` の **Install CLI** を押す（PC ごとに 1 回）。
 3. `uloop skills install --claude` でスキルをプロジェクトへ配置する。
 4. プロジェクトの `.gitignore` に `/ProfilerCaptures/` を追加する。
+5. コード規約の静的解析を使う場合は、[コード規約と静的解析](CodeRules/README.md#プロジェクトへの導入) の手順でプロジェクト規約を作る。
 
 ## このパッケージを編集する場合
 

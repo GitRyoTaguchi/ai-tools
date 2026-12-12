@@ -11,3 +11,7 @@ desktop.ini
 # Node（現状ビルド工程は無いが、将来 vsce などを使う場合に備えて）
 node_modules/
 *.vsix
+
+# アナライザのビルド出力（配布する DLL は unity-AITools/Analyzers にコピーしてコミットする）
+analyzers/**/bin/
+analyzers/**/obj/
