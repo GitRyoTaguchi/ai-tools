@@ -1,0 +1,117 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/GitRyoTaguchi/ai-tools/unity-AITools/CodeRules/coderules.schema.json",
+  "title": "ai-tools のコード規約ファイル",
+  "description": "共通規約（common.coderules.json）とプロジェクト規約（.ai-tools/code-rules.json）の両方の形式。プロジェクト規約だけが scope・override・disable を持てる。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1, "description": "形式のバージョン。今は 1 だけ" },
+    "scope": {
+      "type": "object",
+      "description": "プロジェクト規約だけ。静的解析を当てるファイル。パスは .editorconfig と同じくプロジェクト直下からの glob（** は / を含む任意の文字列）",
+      "additionalProperties": false,
+      "required": ["include"],
+      "properties": {
+        "include": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "対象にするファイル。例: Assets/Scripts/**.cs"
+        },
+        "exclude": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "include の中で対象から外すファイル。例: Assets/Scripts/ThirdParty/**"
+        },
+        "generated": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "auto-generated ヘッダが無くても自動生成コードとして扱うファイル"
+        }
+      }
+    },
+    "override": {
+      "type": "object",
+      "description": "プロジェクト規約だけ。共通規約のルールを ID ごとに上書きする。options はキー単位でマージする",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "severity": { "$ref": "#/definitions/severity" },
+          "options": { "type": "object" },
+          "review": { "type": "string" }
+        }
+      }
+    },
+    "disable": {
+      "type": "array",
+      "description": "プロジェクト規約だけ。無効にする共通規約のルール ID",
+      "items": { "type": "string" }
+    },
+    "rules": {
+      "type": "array",
+      "description": "ルールの一覧。プロジェクト規約で追加するルールの ID は PJ- で始める",
+      "items": { "$ref": "#/definitions/rule" }
+    }
+  },
+  "definitions": {
+    "severity": {
+      "enum": ["error", "warning", "suggestion", "silent", "none"],
+      "description": ".editorconfig の dotnet_diagnostic.<ID>.severity に書く値"
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "check"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$",
+          "description": "ルール ID。例: DOC-01、PJ-API-01"
+        },
+        "title": { "type": "string", "description": "規約の内容を1文で" },
+        "check": {
+          "enum": ["static", "hybrid", "ai", "practice"],
+          "description": "static: 静的解析だけで判定 / hybrid: 静的解析が候補を挙げ AI が採否を判断 / ai: AI だけが見る / practice: 実装時の運用ルール（レビュー観点には出さない）"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Z]+[0-9]+$" },
+          "description": "このルールを判定する診断 ID（AIT・UNT・CA・CS など）"
+        },
+        "severity": { "$ref": "#/definitions/severity" },
+        "optionPrefix": {
+          "type": "string",
+          "description": "options を .editorconfig に書くときのキーの接頭辞。例: ai_tools.namespace"
+        },
+        "options": {
+          "type": "object",
+          "description": "アナライザへ渡す設定。キーは camelCase で書き、snake_case にして optionPrefix の後ろに付ける。null のキーは書き出さない",
+          "additionalProperties": {
+            "anyOf": [
+              { "type": ["string", "number", "boolean", "null"] },
+              { "type": "array", "items": { "type": ["string", "number"] } },
+              {
+                "type": "array",
+                "description": "symbol と message の組。「symbol=message」を | でつないで書き出す。; と # は .editorconfig の値に書けない",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["symbol"],
+                  "properties": {
+                    "symbol": { "type": "string" },
+                    "message": { "type": "string", "pattern": "^[^;#|=]*$" }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "review": { "type": "string", "description": "AI レビューで見る観点（ai・hybrid で使う）" }
+      }
+    }
+  }
+}
