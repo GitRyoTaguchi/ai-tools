@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const contextUsage = require('./contextUsage');
+const { TOOL_ENABLED_SETTING, isToolEnabled } = require('./enabledSetting');
 
 /**
  * Markdown ファイル先頭の frontmatter (--- ... ---) から
@@ -193,16 +194,23 @@ class ClaudeConfigProvider {
 
 function activate(context) {
     const provider = new ClaudeConfigProvider();
+    /** 無効のときはビューが隠れているので、ツリーを作り直さない */
+    const refreshIfEnabled = () => {
+        if (isToolEnabled()) provider.refresh();
+    };
     context.subscriptions.push(
         vscode.window.registerTreeDataProvider('claudeConfigViewer.tree', provider),
         vscode.commands.registerCommand('claudeConfigViewer.refresh', () => provider.refresh()),
+        vscode.workspace.onDidChangeConfiguration(event => {
+            if (event.affectsConfiguration(TOOL_ENABLED_SETTING)) refreshIfEnabled();
+        }),
     );
 
     // プロジェクト内の .claude / CLAUDE.md の変更は自動反映する
     const watcher = vscode.workspace.createFileSystemWatcher('**/{.claude/**,CLAUDE.md,CLAUDE.local.md}');
-    watcher.onDidCreate(() => provider.refresh());
-    watcher.onDidChange(() => provider.refresh());
-    watcher.onDidDelete(() => provider.refresh());
+    watcher.onDidCreate(refreshIfEnabled);
+    watcher.onDidChange(refreshIfEnabled);
+    watcher.onDidDelete(refreshIfEnabled);
     context.subscriptions.push(watcher);
 
     contextUsage.activate(context);

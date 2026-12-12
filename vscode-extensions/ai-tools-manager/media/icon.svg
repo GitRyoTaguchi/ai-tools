@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 工具箱 (自作ツールをまとめるマネージャー) -->
+  <rect x="3" y="8" width="18" height="12" rx="1.5"/>
+  <path d="M9 8 V5.5 A1.5 1.5 0 0 1 10.5 4 H13.5 A1.5 1.5 0 0 1 15 5.5 V8"/>
+  <path d="M3 13 H21"/>
+  <path d="M10 13 V15 H14 V13"/>
+</svg>
