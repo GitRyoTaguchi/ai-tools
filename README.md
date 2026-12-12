@@ -13,6 +13,7 @@ AI 関連の自作ツール・設定をまとめたリポジトリ。AI 関連�
 | [uLoop カスタムツール](unity-AITools/Editor/UloopTool/README.md) | Prefab・シーン・アニメーションを AI が CLI から調べて編集する |
 | [プロファイラー録画](unity-AITools/Editor/Profiling/README.md) | 重いフレームの前後を自動で保存し、AI に原因を調べさせる |
 | [AIBridge](unity-AITools/Editor/AIBridge/README.md) | Unity の Editor ツールから Claude を呼び出す |
+| [コード規約と静的解析](unity-AITools/CodeRules/README.md) | 規約ファイルから自作 Roslyn アナライザの設定と AI レビュー観点を作り、Unity・VSCode・`/review` で同じ規約を判定する |
 
 ### Claude Code・VSCode
 
@@ -40,6 +41,7 @@ Unity のパッケージだけを使う場合は、clone は不要。
 
 ```
 ai-tools/
+├── analyzers/            # 自作 Roslyn アナライザのソースとテスト
 ├── claude/               # ~/.claude へ配置する共通設定
 ├── scripts/              # インストール・アンインストールのスクリプト
 ├── unity-AITools/        # Unity パッケージ
