@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Issue（丸）から起動（矢印）するイメージ -->
+  <circle cx="8" cy="12" r="5"/>
+  <circle cx="8" cy="12" r="1.2" fill="currentColor"/>
+  <path d="M15 8 L20 12 L15 16"/>
+  <path d="M13 12 H20"/>
+</svg>
