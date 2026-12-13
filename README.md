@@ -14,12 +14,28 @@ AI 関連の自作ツール・設定をまとめたリポジトリ。AI 関連�
 | [プロファイラー録画](unity-AITools/Editor/Profiling/README.md) | 重いフレームの前後を自動で保存し、AI に原因を調べさせる |
 | [AIBridge](unity-AITools/Editor/AIBridge/README.md) | Unity の Editor ツールから Claude を呼び出す |
 
-### Claude Code・VSCode
+### Claude Code
 
 | ツール | できること |
 | --- | --- |
 | [Claude Code の共通設定](claude/README.md) | ルール、スキル、サブエージェント、通知などを `~/.claude` へ配置する |
+
+### VSCode 拡張
+
+自作の VSCode 拡張は、アクティビティバーの「AI Tools」1 つにまとめて表示する。
+最初に [AI Tools マネージャー](vscode-extensions/ai-tools-manager/README.md#インストール)だけをスクリプトで入れ、
+ほかの拡張はマネージャーのサイドバーからインストール・更新する（Node.js が必要）。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
+```
+
+| ツール | できること |
+| --- | --- |
+| [AI Tools](vscode-extensions/ai-tools-manager/README.md) | 自作拡張のインストール・更新・アンインストールと表示の有効/無効をまとめて管理する |
 | [Claude Config Viewer](vscode-extensions/claude-config-viewer/README.md) | VSCode でコンテキスト使用量と Claude の設定一覧を表示する |
+
+新しい拡張を作るときは [自作拡張の作り方](vscode-extensions/ai-tools-manager/README.md#自作拡張の作り方) に従う。
 
 ## 取得
 
@@ -43,7 +59,7 @@ ai-tools/
 ├── claude/               # ~/.claude へ配置する共通設定
 ├── scripts/              # インストール・アンインストールのスクリプト
 ├── unity-AITools/        # Unity パッケージ
-└── vscode-extensions/    # VSCode 拡張
+└── vscode-extensions/    # VSCode 拡張（ai-tools-manager がほかの拡張をまとめる）
 ```
 
 認証情報（`~/.claude/.credentials.json`）と会話ログは、このリポジトリに含めない。

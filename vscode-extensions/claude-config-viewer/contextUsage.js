@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { TOOL_ENABLED_SETTING, isToolEnabled } = require('./enabledSetting');
 
 /**
  * Claude Code のコンテキスト使用量をステータスバーに常時表示する。
@@ -30,7 +31,8 @@ const transcriptPathCache = new Map();
 function getConfig() {
     const c = vscode.workspace.getConfiguration(CONFIG_SECTION);
     return {
-        enabled: c.get('enabled', true),
+        // マネージャーで拡張ごと無効にされたときもステータスバーを止める
+        enabled: c.get('enabled', true) && isToolEnabled(),
         contextWindowSize: c.get('contextWindowSize', 200000),
         pollIntervalMs: c.get('pollIntervalMs', 3000),
         warnThreshold: c.get('warnThreshold', 70),
@@ -478,7 +480,7 @@ function activate(context) {
         vscode.window.onDidChangeWindowState(() => status.restartPolling()),
         vscode.workspace.onDidChangeWorkspaceFolders(() => status.refresh()),
         vscode.workspace.onDidChangeConfiguration(event => {
-            if (!event.affectsConfiguration(CONFIG_SECTION)) return;
+            if (!event.affectsConfiguration(CONFIG_SECTION) && !event.affectsConfiguration(TOOL_ENABLED_SETTING)) return;
             status.restartPolling();
             status.refresh();
         }),
