@@ -1,0 +1,217 @@
+{
+  "name": "github-issue-launcher",
+  "displayName": "Issue / PR ランチャー",
+  "description": "リポジトリの Issue・PR を一覧・確認し、Issue から作業先ワークスペースを選んで Claude Code の対応セッションを起動する",
+  "version": "0.1.0",
+  "publisher": "gitryotaguchi",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GitRyoTaguchi/ai-tools"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionDependencies": ["gitryotaguchi.ai-tools-manager"],
+  "aiTools": {
+    "category": "GitHub",
+    "order": 20,
+    "enabledSetting": "aiTools.tools.githubIssueLauncher.enabled"
+  },
+  "contributes": {
+    "views": {
+      "aiTools": [
+        {
+          "id": "githubIssueLauncher.items",
+          "name": "Issue / PR",
+          "icon": "media/icon.svg",
+          "contextualTitle": "Issue / PR ランチャー",
+          "when": "config.aiTools.tools.githubIssueLauncher.enabled"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "githubIssueLauncher.refresh",
+        "title": "Issue / PR: 更新",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "githubIssueLauncher.filter",
+        "title": "Issue / PR: フィルタ",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "githubIssueLauncher.start",
+        "title": "対応",
+        "icon": "$(play)"
+      },
+      {
+        "command": "githubIssueLauncher.openDetail",
+        "title": "詳細を開く",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "githubIssueLauncher.openInBrowser",
+        "title": "ブラウザで開く",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "githubIssueLauncher.copyUrl",
+        "title": "URL をコピー"
+      },
+      {
+        "command": "githubIssueLauncher.openWorkspace",
+        "title": "新しいウィンドウで開く",
+        "icon": "$(empty-window)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "githubIssueLauncher.filter",
+          "when": "view == githubIssueLauncher.items",
+          "group": "navigation@1"
+        },
+        {
+          "command": "githubIssueLauncher.refresh",
+          "when": "view == githubIssueLauncher.items",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "githubIssueLauncher.start",
+          "when": "view == githubIssueLauncher.items && viewItem =~ /\\blaunchable\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "githubIssueLauncher.openInBrowser",
+          "when": "view == githubIssueLauncher.items && viewItem =~ /^(issue|pullRequest)\\b/",
+          "group": "inline@2"
+        },
+        {
+          "command": "githubIssueLauncher.openWorkspace",
+          "when": "view == githubIssueLauncher.items && viewItem == workspace",
+          "group": "inline@1"
+        },
+        {
+          "command": "githubIssueLauncher.start",
+          "when": "view == githubIssueLauncher.items && viewItem =~ /\\blaunchable\\b/",
+          "group": "1_launch@1"
+        },
+        {
+          "command": "githubIssueLauncher.openDetail",
+          "when": "view == githubIssueLauncher.items && viewItem =~ /^(issue|pullRequest)\\b/",
+          "group": "2_open@1"
+        },
+        {
+          "command": "githubIssueLauncher.openInBrowser",
+          "when": "view == githubIssueLauncher.items && viewItem =~ /^(issue|pullRequest)\\b/",
+          "group": "2_open@2"
+        },
+        {
+          "command": "githubIssueLauncher.copyUrl",
+          "when": "view == githubIssueLauncher.items && viewItem =~ /^(issue|pullRequest)\\b/",
+          "group": "3_copy@1"
+        }
+      ],
+      "commandPalette": [
+        { "command": "githubIssueLauncher.start", "when": "false" },
+        { "command": "githubIssueLauncher.openDetail", "when": "false" },
+        { "command": "githubIssueLauncher.openInBrowser", "when": "false" },
+        { "command": "githubIssueLauncher.copyUrl", "when": "false" },
+        { "command": "githubIssueLauncher.openWorkspace", "when": "false" }
+      ]
+    },
+    "configuration": {
+      "title": "Issue / PR ランチャー",
+      "properties": {
+        "aiTools.tools.githubIssueLauncher.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Issue / PR ランチャーを有効にする。false にするとビューを隠し、一覧の定期更新と別ウィンドウからの起動要求の受け取りも止める。AI Tools のツール管理ビューから切り替えられる"
+        },
+        "githubIssueLauncher.launchMode": {
+          "type": "string",
+          "enum": ["chatTab", "terminal"],
+          "enumDescriptions": [
+            "Claude Code のチャットタブをプロンプト入力済みで開く（送信は手動）",
+            "統合ターミナルで claude CLI を起動する（プロンプトは即送信される）"
+          ],
+          "default": "chatTab",
+          "description": "Claude Code セッションの開き方"
+        },
+        "githubIssueLauncher.terminalCommand": {
+          "type": "string",
+          "default": "claude",
+          "description": "launchMode が terminal のときに起動する CLI。PATH に無い場合はフルパスを書く"
+        },
+        "githubIssueLauncher.terminalArgs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["--permission-mode", "plan"],
+          "description": "launchMode が terminal のときに CLI に渡す引数（末尾にプロンプトが付く）。CLI はプロンプトを即送信するため、既定はプランモード"
+        },
+        "githubIssueLauncher.promptTemplate.issue": {
+          "type": "string",
+          "editPresentation": "multilineText",
+          "default": "/plan GitHub Issue #{number}「{title}」({url}) に対応してください。\n- まず `gh issue view {number} --comments` で内容を確認してください。\n- 作業先ワークスペースは {workspace}、作業ブランチ {branch} をユーザーが選択・作成済みです（ワークスペースの確認・質問は不要です）。\n- 方針を説明してから実装に入ってください。",
+          "markdownDescription": "Issue の「対応」で入れるプロンプト。`{repo}` `{number}` `{title}` `{url}` `{branch}` `{workspace}` が使える。Issue 本文は埋め込まない（Claude に gh で取得させる）"
+        },
+        "githubIssueLauncher.promptTemplate.pullRequestFix": {
+          "type": "string",
+          "editPresentation": "multilineText",
+          "default": "/plan PR #{number} ({url}) の未解決レビューコメントに対応してください。\n- `gh pr view {number} --comments` と `gh api repos/{repo}/pulls/{number}/comments` で指摘を確認してください。\n- 作業先ワークスペースは {workspace}、ブランチ {branch} をユーザーが選択・checkout 済みです（ワークスペースの確認・質問は不要です）。\n- 対応方針を一覧にしてから修正してください。",
+          "markdownDescription": "PR の「レビュー指摘に対応」で入れるプロンプト。使えるプレースホルダは `promptTemplate.issue` と同じ"
+        },
+        "githubIssueLauncher.promptTemplate.pullRequestReview": {
+          "type": "string",
+          "editPresentation": "multilineText",
+          "default": "/review PR #{number} ({url})",
+          "markdownDescription": "PR の「レビューする」で入れるプロンプト。第三者の PR でも使えるため、既定では PR タイトルを埋め込まない"
+        },
+        "githubIssueLauncher.promptTemplate.pullRequestCiFix": {
+          "type": "string",
+          "editPresentation": "multilineText",
+          "default": "/plan PR #{number} ({url}) の CI 失敗を直してください。\n- `gh pr checks {number}` と `gh run view <run-id> --log-failed` で失敗の原因を調べてください。\n- 作業先ワークスペースは {workspace}、ブランチ {branch} をユーザーが選択・checkout 済みです（ワークスペースの確認・質問は不要です）。\n- 原因と修正方針を説明してから修正してください。",
+          "markdownDescription": "PR の「CI 失敗を直す」で入れるプロンプト。使えるプレースホルダは `promptTemplate.issue` と同じ"
+        },
+        "githubIssueLauncher.branchTemplate": {
+          "type": "string",
+          "default": "feature/issue-{number}-{slug}",
+          "markdownDescription": "Issue の作業ブランチ名。`{number}` と `{slug}`（タイトルの英数字のみ。無ければ空になり、余った区切りは除去）が使える。実行時に編集できる"
+        },
+        "githubIssueLauncher.baseBranch": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "作業ブランチの作成元（origin/<この名前>）。空ならリモートの既定ブランチ。リポジトリごとにワークスペース設定で変える"
+        },
+        "githubIssueLauncher.idleBranchPatterns": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["worktree/*"],
+          "markdownDescription": "「空き」とみなす待機ブランチの glob（`*` は `/` 以外、`**` は `/` を含む任意の文字列）。空き = 未コミット変更なし ＋ 動作中の Claude セッションなし ＋ このいずれかに一致するブランチにいる"
+        },
+        "githubIssueLauncher.refreshIntervalMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0,
+          "description": "ビュー表示中に一覧を自動更新する間隔（分）。0 で無効"
+        },
+        "githubIssueLauncher.allowedAuthorAssociations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "MANNEQUIN", "NONE"]
+          },
+          "default": ["OWNER", "MEMBER", "COLLABORATOR"],
+          "description": "「対応」（PR はレビュー指摘対応・CI 修正）を出す作成者の種別。第三者が書いた Issue を Claude への指示として流さないための制限"
+        }
+      }
+    }
+  }
+}

@@ -34,6 +34,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
 | --- | --- |
 | [AI Tools](vscode-extensions/ai-tools-manager/README.md) | 自作拡張のインストール・更新・アンインストールと表示の有効/無効をまとめて管理する |
 | [Claude Config Viewer](vscode-extensions/claude-config-viewer/README.md) | VSCode でコンテキスト使用量と Claude の設定一覧を表示する |
+| [Issue / PR ランチャー](vscode-extensions/github-issue-launcher/README.md) | VSCode でリポジトリの Issue・PR を確認し、Issue から作業先を選んで Claude Code の対応セッションを起動する |
 
 新しい拡張を作るときは [自作拡張の作り方](vscode-extensions/ai-tools-manager/README.md#自作拡張の作り方) に従う。
 

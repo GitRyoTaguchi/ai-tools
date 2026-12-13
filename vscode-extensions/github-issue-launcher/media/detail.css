@@ -1,0 +1,60 @@
+body {
+    font-family: var(--vscode-font-family);
+    font-size: var(--vscode-font-size);
+    color: var(--vscode-foreground);
+    line-height: 1.6;
+    padding: 0 20px 40px;
+    max-width: 960px;
+}
+
+h1 { font-size: 1.5em; margin-bottom: 4px; }
+h2 { font-size: 1.15em; margin-top: 28px; border-bottom: 1px solid var(--vscode-panel-border); padding-bottom: 4px; }
+
+a { color: var(--vscode-textLink-foreground); }
+code { font-family: var(--vscode-editor-font-family); background: var(--vscode-textCodeBlock-background); padding: 1px 4px; border-radius: 3px; }
+pre { background: var(--vscode-textCodeBlock-background); padding: 8px; overflow-x: auto; }
+pre code { padding: 0; }
+img { max-width: 100%; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--vscode-panel-border); padding: 4px 8px; }
+blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--vscode-textBlockQuote-border); color: var(--vscode-descriptionForeground); }
+
+.muted { color: var(--vscode-descriptionForeground); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+
+button {
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+    border: none;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-family: inherit;
+}
+button:hover { background: var(--vscode-button-hoverBackground); }
+
+.thread header button {
+    background: transparent;
+    color: var(--vscode-textLink-foreground);
+    padding: 0;
+    font-family: var(--vscode-editor-font-family);
+}
+
+.badge {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 0.85em;
+    background: var(--vscode-badge-background);
+    color: var(--vscode-badge-foreground);
+}
+
+.comment { border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px 12px; margin: 8px 0; }
+.comment header { margin-bottom: 4px; }
+
+.thread { margin: 12px 0; }
+.thread.resolved { opacity: 0.6; }
+
+.checks { list-style: none; padding-left: 0; }
+.check-success { color: var(--vscode-testing-iconPassed); }
+.check-failure, .check-error, .check-timed_out, .check-cancelled { color: var(--vscode-testing-iconFailed); }
