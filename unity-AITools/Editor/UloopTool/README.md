@@ -17,6 +17,7 @@
 | [`edit-object`](ObjectEdit/Skill/SKILL.md) | 値の変更、コンポーネントや子の追加・削除を行う |
 | [`export-prefab`](ExportPrefab/Skill/SKILL.md) | Prefab の構造をコンパクトな JSON に出力する |
 | [`import-prefab`](ImportPrefab/Skill/SKILL.md) | JSON から Prefab を組み立てる |
+| [`open-asset`](OpenAsset/Skill/SKILL.md) | アセットを開き、その中の GameObject を選択する（Prefab はプレハブモード、シーンはシーンとして開く） |
 
 ### アニメーション
 
