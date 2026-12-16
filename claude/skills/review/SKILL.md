@@ -24,26 +24,26 @@ description: コードレビューを単体で実行する。「/review」「レ
 
 ## スクリプト
 
-`~/.claude/skills/review/scripts/` にある。Windows PowerShell 5.1 で動く。Git Bash からは次のように呼ぶ。
+`~/.claude/skills/review/scripts/` にある。Node.js（18 以上）で動く（Windows・Mac 共通）。Bash からは次のように呼ぶ。
 
 ```bash
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ~/.claude/skills/review/scripts/<スクリプト名>.ps1 -ProjectRoot "<プロジェクト直下>" -OutDir "<出力先>" ...
+node ~/.claude/skills/review/scripts/<スクリプト名>.js --project-root "<プロジェクト直下>" --out-dir "<出力先>" ...
 ```
 
-出力先（`-OutDir`）は、レビューのたびに新しい一時フォルダ（スクラッチパッドなど）を指定する。2つのスクリプトに同じフォルダを渡す。
+出力先（`--out-dir`）は、レビューのたびに新しい一時フォルダ（スクラッチパッドなど）を指定する。2つのスクリプトに同じフォルダを渡す。
 
 | スクリプト | 役割 | 終了コード |
 |---|---|---|
-| `resolve-code-rules.ps1 -Check` | 共通規約とプロジェクト規約をマージし、AI レビュー観点 `review-points.md` と対応表 `rule-map.json` を出力する。`.editorconfig` の管理ブロックが古いかも調べる（`-Check` 付きでは書き換えない） | 0: 成功 / 1: `.editorconfig` が古い / 2: プロジェクト規約が無い / 3: 規約ファイルの誤りなどで解決できない |
-| `run-static-analysis.ps1 -Files <a.cs>,<b.cs>` | Unity が生成した csproj を `dotnet build` し、SARIF から対象ファイルの診断をルール別にまとめて `static-analysis.md` / `.json` を出力する。`-Files` を省くと git の差分（`-Base <ブランチ>` で基点を指定）から決める | 0: 解析できた / 4: 解析できない |
+| `resolve-code-rules.js --check` | 共通規約とプロジェクト規約をマージし、AI レビュー観点 `review-points.md` と対応表 `rule-map.json` を出力する。`.editorconfig` の管理ブロックが古いかも調べる（`--check` 付きでは書き換えない） | 0: 成功 / 1: `.editorconfig` が古い / 2: プロジェクト規約が無い / 3: 規約ファイルの誤りなどで解決できない |
+| `run-static-analysis.js --files <a.cs>,<b.cs>` | Unity が生成した csproj を `dotnet build` し、SARIF から対象ファイルの診断をルール別にまとめて `static-analysis.md` / `.json` を出力する。`--files` を省くと git の差分（`--base <ブランチ>` で基点を指定）から決める | 0: 解析できた / 4: 解析できない |
 
 ## 手順
 
 1. **対象を決める**: 上表で決め、変更のある `.cs` ファイルの一覧を作る。変更も対象も見つからない場合は、ユーザーに対象を確認して終了する。
-2. **規約を解決する**: `resolve-code-rules.ps1 -Check` を実行する。
-   - 1（`.editorconfig` が古い）: ユーザーに「`-Check` を外して実行すると更新される」と知らせ、そのまま続ける（自動では書き換えない）。
+2. **規約を解決する**: `resolve-code-rules.js --check` を実行する。
+   - 1（`.editorconfig` が古い）: ユーザーに「`--check` を外して実行すると更新される」と知らせ、そのまま続ける（自動では書き換えない）。
    - 2（プロジェクト規約が無い）・3（解決できない）: 3なら出力されたメッセージをユーザーに伝える。どちらも手順3を飛ばし、手順4で観点を渡さずにレビューする（従来どおり `coding` スキルを基準にする）。
-3. **静的解析を実行する**: 対象の `.cs` があれば `run-static-analysis.ps1 -Files ...` を実行する。
+3. **静的解析を実行する**: 対象の `.cs` があれば `run-static-analysis.js --files ...` を実行する。
    - 「csproj に含まれていない」と出たファイルは、Unity で csproj を再生成（Unity にフォーカスを戻す、または `uloop compile`）してから再実行する。
    - 4（解析できない）: `uloop compile` を実行し、`uloop get-logs` で対象ファイルの警告・エラーを集めて、それを静的解析の結果として扱う（Unity の Console には重大度 suggestion の候補が出ないので、候補は「取得できなかった」と伝える）。
 4. **AI レビュー**: Agent ツールで `subagent_type: "code-reviewer"` を起動する。プロンプトには次を含める。

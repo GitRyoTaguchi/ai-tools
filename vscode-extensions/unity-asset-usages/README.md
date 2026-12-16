@@ -131,8 +131,8 @@ YAML パーサーは使わず、行単位の軽量スキャナで必要な行だ
 
 VSCode なしで Unity プロジェクトを走査し、検出結果と処理時間を表示できる（VSIX には入らない）。
 
-```powershell
-node vscode-extensions\unity-asset-usages\test\scanProject.js <Unity プロジェクトのルート> [スクリプト(.cs)のパス ...]
+```bash
+node vscode-extensions/unity-asset-usages/test/scanProject.js <Unity プロジェクトのルート> [スクリプト(.cs)のパス ...]
 ```
 
 ## 既知の制約
@@ -150,14 +150,14 @@ node vscode-extensions\unity-asset-usages\test\scanProject.js <Unity プロジ�
 AI Tools のサイドバーの「ツール管理」ビューで Unity Asset Usages の「インストール」を押す。
 この拡張は [AI Tools マネージャー](../ai-tools-manager/README.md) に依存しているので、マネージャーを先に入れておく。
 
-開発中にリポジトリを直接読み込ませたいときは、シンボリックリンクで入れる（Node.js 不要。Windows の開発者モード、または管理者権限が必要）。
+開発中にリポジトリを直接読み込ませたいときは、シンボリックリンクで入れる（`npx` 不要。Windows で権限が無い場合はジャンクションで張る）。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Name unity-asset-usages -Link
+```bash
+node scripts/install-extension.js --name unity-asset-usages --link
 ```
 
 VSIX が作れるかは、拡張のフォルダで次を実行して確かめる。
 
-```powershell
-npx --yes @vscode/vsce package --skip-license --allow-missing-repository --no-rewrite-relative-links --out $env:TEMP\test.vsix
+```bash
+npx --yes @vscode/vsce package --skip-license --allow-missing-repository --no-rewrite-relative-links --out /tmp/test.vsix
 ```

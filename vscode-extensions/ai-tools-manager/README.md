@@ -74,8 +74,8 @@ VSCode の拡張そのものを無効にする API は無いため、それが�
 
 [リポジトリを取得](../../README.md#取得)してから、そのルートで実行する。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
+```bash
+node scripts/install-extension.js
 ```
 
 VSIX を作って `code --install-extension` で入れる。終わったら VSCode で Ctrl+Shift+P → "Developer: Reload Window"。
@@ -86,32 +86,36 @@ VSIX を作って `code --install-extension` で入れる。終わったら VSCo
 
 ### 前提
 
-- Windows + PowerShell（スクリプトは Windows 前提）
-- Node.js（`npx`）。VSIX の作成に使う。VSCode の起動後に Node.js を入れた場合は、VSCode を再起動して PATH を読み直させる
-- VSCode の CLI。スクリプトは `%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd` を優先して使う
-  （PATH の `code` が Cursor を指していることがあるため）
+- Windows または Mac
+- Node.js 24 以上（`npx`）。スクリプトの実行と VSIX の作成に使う。VSCode の起動後に Node.js を入れた場合は、VSCode を再起動して PATH を読み直させる
+- VSCode の CLI。PATH の `code` が Cursor を指していることがあるため、スクリプトは既定のインストール先を優先して使う
+  - Windows: `%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd` → `%ProgramFiles%\Microsoft VS Code\bin\code.cmd` → PATH の `code`
+  - Mac: `/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code` → `~/Applications/` の同じ場所 → PATH の `code`
+- 拡張ディレクトリは OS を問わず `~/.vscode/extensions`（Cursor は `~/.cursor/extensions`、Windsurf は `~/.windsurf/extensions`）
 
 ### VSCode 以外のエディタ
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Editor cursor
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Editor windsurf
+```bash
+node scripts/install-extension.js --editor cursor
+node scripts/install-extension.js --editor windsurf
 ```
 
 `cursor` / `windsurf` の CLI が PATH に入っている必要がある。
 
 ### 開発中の拡張
 
-VSIX を作らずに拡張ディレクトリへシンボリックリンクを張る `-Link` も使える（Node.js 不要。
-Windows の開発者モード、または管理者権限が必要）。リポジトリを編集すれば Reload Window だけで反映される。
+VSIX を作らずに拡張ディレクトリへシンボリックリンクを張る `--link` も使える（`npx` 不要）。
+Windows で開発者モードが無効かつ管理者でない場合は、権限の要らないジャンクションで張る。リポジトリを編集すれば Reload Window だけで反映される。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Link
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Name claude-config-viewer -Link
+```bash
+node scripts/install-extension.js --link
+node scripts/install-extension.js --name claude-config-viewer --link
 ```
 
+`--extensions-dir <フォルダ>` で張り先の拡張ディレクトリを変えられる（動作確認用）。
+
 リンクで入れた拡張も、ツール管理ビューには「インストール済み」として出る。
-リンクを外すときは `scripts\uninstall-extension.ps1 -Name <フォルダ名>` を使う。
+リンクを外すときは `node scripts/uninstall-extension.js --name <フォルダ名>` を使う（リンクだけを外し、リポジトリのフォルダは消さない）。
 
 拡張開発ホスト（拡張のフォルダを開いて F5）でも動かせる。その場合はマネージャーも同じホストに入っている必要がある
 （自作拡張は `extensionDependencies` でマネージャーに依存しているため）。
@@ -220,9 +224,11 @@ context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
 
 マネージャーと同じ引数で、拡張のフォルダで実行する。
 
-```powershell
-npx --yes @vscode/vsce package --skip-license --allow-missing-repository --no-rewrite-relative-links --out $env:TEMP\test.vsix
+```bash
+npx --yes @vscode/vsce package --skip-license --allow-missing-repository --no-rewrite-relative-links --out /tmp/test.vsix
 ```
+
+引数は [`lib/vsixBuilder.js`](lib/vsixBuilder.js) にあり、マネージャーと `scripts/install-extension.js` が共有している。
 
 ## 動作の確認状況
 
@@ -243,7 +249,7 @@ npx --yes @vscode/vsce package --skip-license --allow-missing-repository --no-re
 - 拡張機能ホストからの `installExtension` / `uninstallExtension` の実行と、再読み込みの要否の判定
 - Cursor / Windsurf での動作
 - `extensions.json` に登録されていない手作業のコピーは `uninstallExtension` で消せない。その場合は
-  `scripts\uninstall-extension.ps1 -Publisher local` でフォルダを消す
+  `node scripts/uninstall-extension.js --publisher local` でフォルダを消す
 
 ## 既知の制約
 

@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -File \"{{HOME}}/.claude/notify.ps1\" -Event stop",
+            "command": "node \"{{HOME}}/.claude/notify.js\" --event stop",
             "async": true
           }
         ]
@@ -62,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -File \"{{HOME}}/.claude/notify.ps1\" -Event notification",
+            "command": "node \"{{HOME}}/.claude/notify.js\" --event notification",
             "async": true
           }
         ]
@@ -71,7 +71,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "powershell -NoProfile -File {{HOME}}/.claude/statusline.ps1"
+    "command": "node \"{{HOME}}/.claude/statusline.js\""
   },
   "language": "Japanese",
   "effortLevel": "medium",

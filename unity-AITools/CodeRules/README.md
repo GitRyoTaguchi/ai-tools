@@ -9,11 +9,11 @@ Unity のコンパイル・VSCode・`/review` のどれでも、同じ規約フ�
 
 ```
 共通規約 common.coderules.json ─┐
-                                 ├─ resolve-code-rules.ps1 ─┬─ .editorconfig の管理ブロック → アナライザ（Unity・VSCode・dotnet build）
+                                 ├─ resolve-code-rules.js ──┬─ .editorconfig の管理ブロック → アナライザ（Unity・VSCode・dotnet build）
 プロジェクト規約                 │                          ├─ review-points.md（AI レビュー観点）
 .ai-tools/code-rules.json ───────┘                          └─ rule-map.json（診断 ID → ルール ID）
 
-/review: 規約の解決 → run-static-analysis.ps1（dotnet build + SARIF、差分のファイルだけ）→ code-reviewer
+/review: 規約の解決 → run-static-analysis.js（dotnet build + SARIF、差分のファイルだけ）→ code-reviewer
 ```
 
 | ファイル | 置き場所 | 役割 |
@@ -25,7 +25,7 @@ Unity のコンパイル・VSCode・`/review` のどれでも、同じ規約フ�
 | `.ai-tools/code-rules.json` | 各プロジェクトの直下 | プロジェクト規約。コミットする |
 | `.editorconfig` の管理ブロック | 各プロジェクトの直下 | `# BEGIN ai-tools code-rules (generated)` 〜 `# END` を生成する。コミットする |
 
-スクリプト（`resolve-code-rules.ps1`・`run-static-analysis.ps1`）は Claude Code のスキルと一緒に配置される（[claude/skills/review](../../claude/skills/review/SKILL.md)）。
+スクリプト（`resolve-code-rules.js`・`run-static-analysis.js`。Node.js 24 以上で動く）は Claude Code のスキルと一緒に配置される（[claude/skills/review](../../claude/skills/review/SKILL.md)）。
 
 ## 規約ファイルの形式
 
@@ -87,9 +87,11 @@ Unity のコンパイル・VSCode・`/review` のどれでも、同じ規約フ�
 2. [`code-rules.example.json`](code-rules.example.json) を参考に、プロジェクト直下に `.ai-tools/code-rules.json` を作る。少なくとも `scope.include` と `NS-01` の `root` を書く。
 3. `.editorconfig` の管理ブロックを生成する。
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File $env:USERPROFILE\.claude\skills\review\scripts\resolve-code-rules.ps1 -ProjectRoot <プロジェクト直下>
+   ```bash
+   node ~/.claude/skills/review/scripts/resolve-code-rules.js --project-root <プロジェクト直下>
    ```
+
+   PowerShell 版のころに生成した管理ブロックは、2行目のコメント（生成元のスクリプト名）だけが変わるので、一度この手順で作り直す。
 
 4. Unity でコンパイルし、Console に `AIT` の警告が出ることを確かめる。出ない場合は次の「Unity で確かめること」を見る。
 5. `.ai-tools/code-rules.json` と `.editorconfig` をコミットする。
@@ -113,9 +115,11 @@ Unity のコンパイル・VSCode・`/review` のどれでも、同じ規約フ�
 
 ソースは [`analyzers/`](../../analyzers)（netstandard2.0、Microsoft.CodeAnalysis.CSharp 4.3）。テストとビルド、パッケージへの DLL のコピーを次でまとめて行う。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File analyzers\build.ps1
+```bash
+node analyzers/build.js
 ```
+
+テストを省くときは `--skip-tests` を付ける。
 
 `AIToolsAnalyzers.dll.meta` は差し替えない（`RoslynAnalyzer` ラベルと、全プラットフォームで無効にする設定を保つため）。
 診断を追加したら、`common.coderules.json` のルールと、この README の表と、[`coding` スキル](../../claude/skills/coding/SKILL.md) のルール ID を揃える。

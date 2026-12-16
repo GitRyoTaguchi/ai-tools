@@ -1,0 +1,35 @@
+# 管理スクリプト（Node.js）のテストを Windows と Mac で回す
+# 対象の範囲が広いので自動では回さず、Actions タブから手動で実行する
+name: 管理スクリプトとアナライザのテスト（Windows / Mac）
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # README に書いた動作要件のバージョン
+          node-version: '24'
+
+      # 静的解析のテスト（dotnet build）とアナライザのテストに使う。テストプロジェクトが net10.0 なので 10 を入れる
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: スクリプトのテスト
+        run: node --test tests/*.test.js
+
+      - name: アナライザのテストとビルド（DLL は一時フォルダへコピーし、リポジトリの DLL は変えない）
+        run: node analyzers/build.js --destination "$RUNNER_TEMP/AIToolsAnalyzers.dll"
