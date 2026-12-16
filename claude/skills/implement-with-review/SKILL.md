@@ -17,7 +17,7 @@ description: 実装 → 静的解析 → サブエージェントによる自律
 
 ### 2. 静的解析
 
-- `review` スキルの手順2（`resolve-code-rules.ps1 -Check`）と手順3（`run-static-analysis.ps1`）を、今回変更した `.cs` に対して実行する。
+- `review` スキルの手順2（`resolve-code-rules.js --check`）と手順3（`run-static-analysis.js`）を、今回変更した `.cs` に対して実行する。
 - 重大度が error・warning の診断（確定）が **0 件になるまで** 直して再実行する。直す→再実行は **最大2回**。残ったものは最終報告に載せる。
 - 候補（hybrid）はここでは直さない。AI レビューで採否を決める。
 - プロジェクト規約が無い場合は、この手順を飛ばす。

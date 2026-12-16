@@ -140,13 +140,13 @@ Issue / PR ランチャーの「インストール」ボタンを押す。更新
 
 ### 開発中
 
-リポジトリを直接編集しながら使う場合は、シンボリックリンクで入れる（Node.js 不要）。
+リポジトリを直接編集しながら使う場合は、シンボリックリンクで入れる（`npx` 不要）。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1 -Name github-issue-launcher -Link
+```bash
+node scripts/install-extension.js --name github-issue-launcher --link
 ```
 
-編集後は VSCode で Developer: Reload Window。外すときは `scripts\uninstall-extension.ps1 -Name github-issue-launcher`。
+編集後は VSCode で Developer: Reload Window。外すときは `node scripts/uninstall-extension.js --name github-issue-launcher`。
 
 ### 前提
 

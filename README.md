@@ -27,8 +27,8 @@ AI 関連の自作ツール・設定をまとめたリポジトリ。AI 関連�
 最初に [AI Tools マネージャー](vscode-extensions/ai-tools-manager/README.md#インストール)だけをスクリプトで入れ、
 ほかの拡張はマネージャーのサイドバーからインストール・更新する（Node.js が必要）。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
+```bash
+node scripts/install-extension.js
 ```
 
 | ツール | できること |
@@ -40,18 +40,27 @@ powershell -ExecutionPolicy Bypass -File scripts\install-extension.ps1
 
 新しい拡張を作るときは [自作拡張の作り方](vscode-extensions/ai-tools-manager/README.md#自作拡張の作り方) に従う。
 
+## 動作環境
+
+- Windows・Mac（Linux でも動くように書いているが、確かめていない）
+- Node.js 18 以上（18 系は 18.11 以降。`util.parseArgs` の既定値を使うため）。管理スクリプトと VSCode 拡張の VSIX 作成に使う
+- .NET SDK（静的解析とアナライザのビルドを使う場合だけ）
+
+管理スクリプト（`scripts/`・`claude/` の `.js`・`analyzers/build.js`）は Node.js の標準モジュールだけで書いている。
+OS ごとの違い（エディタの CLI と拡張ディレクトリの場所、通知の方法、シンボリックリンク、`.cmd` の起動など）はスクリプトの中で吸収する（[scripts/lib/platform.js](scripts/lib/platform.js)）。
+
 ## 取得
 
-Windows + PowerShell が前提。配置先は `d:\Document\unitygame` で統一している。
+配置先は `d:\Document\unitygame` で統一している（Windows の場合）。
 
-```powershell
-New-Item -ItemType Directory -Force -Path d:\Document\unitygame
-cd d:\Document\unitygame
+```bash
+mkdir -p /d/Document/unitygame
+cd /d/Document/unitygame
 git clone <このリポジトリのURL> ai-tools
 ```
 
 clone 先のパスはどこでも構わない（スクリプトは自身の位置からリポジトリのルートを解決する）。
-D ドライブが無い PC では `%USERPROFILE%\Document\unitygame` などに読み替える。
+D ドライブが無い PC や Mac では `~/Document/unitygame` などに読み替える。
 
 Unity のパッケージだけを使う場合は、clone は不要。
 
@@ -61,9 +70,19 @@ Unity のパッケージだけを使う場合は、clone は不要。
 ai-tools/
 ├── analyzers/            # 自作 Roslyn アナライザのソースとテスト
 ├── claude/               # ~/.claude へ配置する共通設定
-├── scripts/              # インストール・アンインストールのスクリプト
+├── scripts/              # インストール・アンインストールのスクリプト（Node.js）
+├── tests/                # 管理スクリプトのテスト（node:test）
 ├── unity-AITools/        # Unity パッケージ
 └── vscode-extensions/    # VSCode 拡張（ai-tools-manager がほかの拡張をまとめる）
 ```
 
 認証情報（`~/.claude/.credentials.json`）と会話ログは、このリポジトリに含めない。
+
+## 管理スクリプトのテスト
+
+```bash
+node --test tests/*.test.js
+```
+
+`dotnet` があれば、静的解析（`dotnet build` + SARIF）のテストも実行する（無ければ飛ばす）。
+GitHub Actions（[.github/workflows/scripts.yml](.github/workflows/scripts.yml)）で、Windows と Mac の両方でテストとアナライザのビルドを回す。
