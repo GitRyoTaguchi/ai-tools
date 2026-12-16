@@ -1,6 +1,6 @@
 # 管理スクリプト（Node.js）のテストを Windows と Mac で回す
 # 対象の範囲が広いので自動では回さず、Actions タブから手動で実行する
-name: scripts
+name: 管理スクリプトとアナライザのテスト（Windows / Mac）
 
 on:
   workflow_dispatch:

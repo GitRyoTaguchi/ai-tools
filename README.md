@@ -85,4 +85,4 @@ node --test tests/*.test.js
 ```
 
 `dotnet` があれば、静的解析（`dotnet build` + SARIF）のテストも実行する（無ければ飛ばす）。
-GitHub Actions（[.github/workflows/scripts.yml](.github/workflows/scripts.yml)）で、Windows と Mac の両方でテストとアナライザのビルドを回せる。自動では動かないので、スクリプト・規約・アナライザを変えたときに Actions タブの「scripts」から「Run workflow」で手動実行する。
+GitHub Actions（[.github/workflows/cross-platform-tests.yml](.github/workflows/cross-platform-tests.yml)）で、Windows と Mac の両方でテストとアナライザのビルドを回せる。自動では動かないので、スクリプト・規約・アナライザを変えたときに Actions タブの「管理スクリプトとアナライザのテスト（Windows / Mac）」から「Run workflow」で手動実行する。
