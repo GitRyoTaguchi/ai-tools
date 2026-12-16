@@ -22,7 +22,7 @@
 
 ## インストール
 
-リポジトリのルートで実行する（Node.js 18 以上が必要）。
+リポジトリのルートで実行する（Node.js 24 以上が必要）。
 
 ```bash
 node scripts/install-claude.js

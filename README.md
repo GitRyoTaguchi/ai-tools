@@ -43,7 +43,7 @@ node scripts/install-extension.js
 ## 動作環境
 
 - Windows・Mac（Linux でも動くように書いているが、確かめていない）
-- Node.js 18 以上（18 系は 18.11 以降。`util.parseArgs` の既定値を使うため）。管理スクリプトと VSCode 拡張の VSIX 作成に使う
+- Node.js 24 以上（CI で確認しているバージョン）。管理スクリプトと VSCode 拡張の VSIX 作成に使う
 - .NET SDK（静的解析とアナライザのビルドを使う場合だけ）
 
 管理スクリプト（`scripts/`・`claude/` の `.js`・`analyzers/build.js`）は Node.js の標準モジュールだけで書いている。
@@ -85,4 +85,4 @@ node --test tests/*.test.js
 ```
 
 `dotnet` があれば、静的解析（`dotnet build` + SARIF）のテストも実行する（無ければ飛ばす）。
-GitHub Actions（[.github/workflows/scripts.yml](.github/workflows/scripts.yml)）で、Windows と Mac の両方でテストとアナライザのビルドを回す。
+GitHub Actions（[.github/workflows/scripts.yml](.github/workflows/scripts.yml)）で、Windows と Mac の両方でテストとアナライザのビルドを回せる。自動では動かないので、スクリプト・規約・アナライザを変えたときに Actions タブの「scripts」から「Run workflow」で手動実行する。

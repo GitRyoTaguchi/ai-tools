@@ -87,7 +87,7 @@ VSIX を作って `code --install-extension` で入れる。終わったら VSCo
 ### 前提
 
 - Windows または Mac
-- Node.js 18 以上（`npx`）。スクリプトの実行と VSIX の作成に使う。VSCode の起動後に Node.js を入れた場合は、VSCode を再起動して PATH を読み直させる
+- Node.js 24 以上（`npx`）。スクリプトの実行と VSIX の作成に使う。VSCode の起動後に Node.js を入れた場合は、VSCode を再起動して PATH を読み直させる
 - VSCode の CLI。PATH の `code` が Cursor を指していることがあるため、スクリプトは既定のインストール先を優先して使う
   - Windows: `%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd` → `%ProgramFiles%\Microsoft VS Code\bin\code.cmd` → PATH の `code`
   - Mac: `/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code` → `~/Applications/` の同じ場所 → PATH の `code`

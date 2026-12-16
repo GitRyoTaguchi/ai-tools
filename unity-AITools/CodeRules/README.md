@@ -25,7 +25,7 @@ Unity のコンパイル・VSCode・`/review` のどれでも、同じ規約フ�
 | `.ai-tools/code-rules.json` | 各プロジェクトの直下 | プロジェクト規約。コミットする |
 | `.editorconfig` の管理ブロック | 各プロジェクトの直下 | `# BEGIN ai-tools code-rules (generated)` 〜 `# END` を生成する。コミットする |
 
-スクリプト（`resolve-code-rules.js`・`run-static-analysis.js`。Node.js 18 以上で動く）は Claude Code のスキルと一緒に配置される（[claude/skills/review](../../claude/skills/review/SKILL.md)）。
+スクリプト（`resolve-code-rules.js`・`run-static-analysis.js`。Node.js 24 以上で動く）は Claude Code のスキルと一緒に配置される（[claude/skills/review](../../claude/skills/review/SKILL.md)）。
 
 ## 規約ファイルの形式
 

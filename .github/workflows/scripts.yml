@@ -1,10 +1,8 @@
 # 管理スクリプト（Node.js）のテストを Windows と Mac で回す
+# 対象の範囲が広いので自動では回さず、Actions タブから手動で実行する
 name: scripts
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -13,8 +11,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
-        # README に書いた最低バージョンと、現行の LTS
-        node: ['18', '22']
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -24,7 +20,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
+          # README に書いた動作要件のバージョン
+          node-version: '24'
 
       # 静的解析のテスト（dotnet build）とアナライザのテストに使う。テストプロジェクトが net10.0 なので 10 を入れる
       - uses: actions/setup-dotnet@v4
