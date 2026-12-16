@@ -289,7 +289,9 @@ function parseOptions(argv) {
  */
 function resolveTargets(root, options) {
     const files = options.files.length > 0 ? options.files : getChangedFiles(root, options.base);
-    return sortUnique(files.map(file => toRelativePath(root, file))
+    // root は実パスなので、絶対パスで渡されたファイルも実パスにそろえてから相対パスにする
+    const toRealIfAbsolute = file => (path.isAbsolute(file) && fs.existsSync(file) ? fs.realpathSync.native(file) : file);
+    return sortUnique(files.map(file => toRelativePath(root, toRealIfAbsolute(file)))
         .filter(relative => relative.endsWith('.cs') && fs.existsSync(path.join(root, relative))));
 }
 
@@ -320,8 +322,11 @@ function analyzeProjects(projects, root, outDir) {
  * 静的解析を実行して結果を出力し、終了コードを返す。
  */
 function run(options) {
-    const root = path.resolve(options.projectRoot);
-    if (!fs.existsSync(root)) throw new Error(`プロジェクトのフォルダが無い: ${root}`);
+    const givenRoot = path.resolve(options.projectRoot);
+    if (!fs.existsSync(givenRoot)) throw new Error(`プロジェクトのフォルダが無い: ${givenRoot}`);
+    // シンボリックリンク越しのパス（Mac の /var → /private/var など）のままだと、コンパイラはソースを実パスで、
+    // MSBuild は .editorconfig をリンク側のパスで扱い、[Assets/**.cs] などのセクションが当たらなくなるので実パスにそろえる
+    const root = fs.realpathSync.native(givenRoot);
     fs.mkdirSync(options.outDir, { recursive: true });
 
     const targets = resolveTargets(root, options);
