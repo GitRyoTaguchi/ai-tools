@@ -18,7 +18,9 @@ $(dashboard) ▓▓▓▓░░░░░░ 44% 88k/200k
 
 - 会話が進むと自動で更新される（コマンド入力は不要）
 - ホバーで内訳（input / cache read / cache creation / output）・モデル名・セッション名・最終更新時刻を表示
-- 使用率が閾値を超えると背景色が変化（既定: 70% で警告色、90% でエラー色）
+- 使用率は Claude Code 本体のゲージと同じ基準で計算する（後述）
+- 使用率が閾値を超えると背景色が変化（既定: 50% で警告色、90% でエラー色）
+- エディタ領域でアクティブな Claude タブのセッションに自動で切り替わる
 - クリックするとセッションの選択・手動更新・トランスクリプトを開く操作ができる
 
 VSCode の Claude Code 拡張には `/context` 相当のモーダルはあるが常時表示のインジケータが無く、
@@ -49,9 +51,9 @@ VSCode の Claude Code 拡張には `/context` 相当のモーダルはあるが
 | `enabled` | `true` | ステータスバー表示の有効/無効 |
 | `contextWindowSize` | `200000` | コンテキストウィンドウのトークン数。1M コンテキストのモデルを使う場合は `1000000` |
 | `pollIntervalMs` | `3000` | トランスクリプトを確認する間隔（ミリ秒）。ウィンドウ非フォーカス時は自動で 4 倍に伸びる |
-| `warnThreshold` | `70` | この使用率(%)を超えると警告色 |
+| `warnThreshold` | `50` | この使用率(%)を超えると警告色 |
 | `errorThreshold` | `90` | この使用率(%)を超えるとエラー色 |
-| `includeOutputTokens` | `false` | 直近の応答の output トークンを使用量に加算する |
+| `includeOutputTokens` | `true` | 直近の応答の output トークンを使用量に加算する |
 | `includeTerminalSessions` | `false` | ターミナルから起動した `claude` セッションも表示対象にする |
 
 ## 動作の仕組み
@@ -65,10 +67,24 @@ Claude Code がローカルに書き出すファイルを読んでいる。拡�
 3. ファイル末尾から直近の assistant メッセージを探し、`message.usage` を集計する
 
 ```
-使用量 = input_tokens + cache_creation_input_tokens + cache_read_input_tokens
+使用量 = input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens
+100%   = contextWindowSize - 20,000（応答予約） - 13,000（autocompact バッファ）
 ```
 
-`includeOutputTokens` が `true` のときのみ `output_tokens` を加算する。
+Claude Code 本体（VSCode 拡張の webview）のゲージと同じ式。200k ウィンドウなら 167k が 100% になる。
+`includeOutputTokens` を `false` にすると `output_tokens` を加算しない。
+
+### 表示するセッションの選び方
+
+1. ステータスバーのクリックでピン留めしたセッション
+2. エディタ領域でアクティブな Claude タブ（viewType `claudeVSCodePanel`）のラベルとセッション名
+   （`sessions/<pid>.json` の `name`）を照合したセッション。照合は完全一致が基本で、25 文字を超える名前は
+   本体が「先頭 24 文字 + …」に省略するため、その形のラベルに限り前方一致で照合する。
+   Claude 以外のタブに移っても直前の Claude タブのセッションを表示し続ける。照合できない Claude タブに移ったら解除する
+3. 上記で決まらなければ、トランスクリプトの更新が最も新しいセッション
+
+タブの切り替えは `tabGroups.onDidChangeTabs` で検知し、取得済みのセッション一覧で照合し直す。
+表示対象が変わったときだけ再描画するので、タブ操作のたびにファイルを読み直すことはない。
 
 ### 実装上の注意
 
@@ -83,9 +99,14 @@ Claude Code がローカルに書き出すファイルを読んでいる。拡�
 
 ## 既知の制約
 
-- **複数チャットタブ**: 同一ウィンドウで複数のチャットタブを開いた場合、どのタブがフォーカス中かは
-  拡張側から判別できない。既定はトランスクリプトの更新が最も新しいセッションに追従する。
-  固定したい場合はステータスバーをクリックしてピン留めする
+- **サイドバーのチャット**: サイドバー（Webview View）で開いたチャットはタブではないため判別できず、
+  更新が最も新しいセッションに追従する。固定したい場合はステータスバーをクリックしてピン留めする。
+  また、一度 Claude タブで表示したセッションは、そのセッションが終了するまでサイドバーのチャットより優先される
+- **名前の無いセッション**: タブが「Claude Code」のままのセッションは照合できない
+- **チャット欄への表示**: 他の拡張の webview には描画できない。チャット欄に常に出したい場合は
+  VSCode 設定の `claudeCode.contextUsageThreshold` を `0` にすると Claude Code 本体のゲージが常時表示される
+- **autocompact の閾値を下げている場合**: `/autocompact` でしきい値を下げると本体のゲージの分母も
+  小さくなるが、この拡張は反映しない
 - **`/context` との差**: `/context` はカテゴリ別の内訳の合計、この拡張は直近リクエストの実トークン数を
   表示するため、数 % のズレが出る
 - **コンテキストウィンドウのサイズ**: トランスクリプトに記録されていないため設定値を使う。
