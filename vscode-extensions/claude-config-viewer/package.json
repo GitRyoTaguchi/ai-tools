@@ -59,7 +59,20 @@
           "type": "number",
           "default": 200000,
           "minimum": 50000,
-          "description": "コンテキストウィンドウのトークン数。1M コンテキストのモデルを使う場合は 1000000 にする。使用率はここから応答予約 (20k) と autocompact バッファ (13k) を除いた量を 100% として計算する (Claude Code 本体のゲージと同じ基準)"
+          "description": "contextWindowSizeByModel に指定の無いモデルに使うコンテキストウィンドウのトークン数。使用率はここから応答予約 (20k) と autocompact バッファ (13k) を除いた量を 100% として計算する (Claude Code 本体のゲージと同じ基準)"
+        },
+        "claudeConfigViewer.contextUsage.contextWindowSizeByModel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 50000
+          },
+          "default": {
+            "claude-opus-5-5": 400000,
+            "claude-sonnet-5-5": 400000,
+            "claude-haiku-5-5": 400000
+          },
+          "description": "モデル ID ごとのコンテキストウィンドウのトークン数。そのモデルのチャットで /context を実行して表示される上限値を指定する (モデル自体の上限ではなく autocompact が基準にする値)。指定の無いモデルは contextWindowSize を使う"
         },
         "claudeConfigViewer.contextUsage.pollIntervalMs": {
           "type": "number",

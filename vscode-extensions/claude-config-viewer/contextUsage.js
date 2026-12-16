@@ -48,6 +48,7 @@ function getConfig() {
         // マネージャーで拡張ごと無効にされたときもステータスバーを止める
         enabled: c.get('enabled', true) && isToolEnabled(),
         contextWindowSize: c.get('contextWindowSize', 200000),
+        contextWindowSizeByModel: c.get('contextWindowSizeByModel', {}),
         pollIntervalMs: c.get('pollIntervalMs', 3000),
         warnThreshold: c.get('warnThreshold', 50),
         errorThreshold: c.get('errorThreshold', 90),
@@ -146,6 +147,12 @@ function findSessionByTabLabel(sessions, label) {
     return sessions.find(s => s.rawName && (isTruncated
         ? s.rawName.length > TAB_TITLE_MAX_LENGTH && s.rawName.startsWith(prefix)
         : s.rawName === label)) || null;
+}
+
+/** モデルに対応するウィンドウサイズを返す。モデル別の指定が無いか正の数でなければ contextWindowSize を使う */
+function getWindowSize(model, config) {
+    const size = config.contextWindowSizeByModel[model];
+    return typeof size === 'number' && size > 0 ? size : config.contextWindowSize;
 }
 
 /** Claude Code 本体のゲージで 100% にあたるトークン数を返す。設定ミスで 0 以下にならないよう 1 を下限とする */
@@ -441,7 +448,7 @@ class ContextUsageStatus {
     }
 
     render(session, usage, config) {
-        const max = getGaugeFullTokens(config.contextWindowSize);
+        const max = getGaugeFullTokens(getWindowSize(usage.model, config));
         const percent = calculatePercent(usage.used, max);
 
         this.statusBarItem.text =
@@ -464,7 +471,7 @@ class ContextUsageStatus {
             `**Claude Code コンテキスト使用量**`,
             '',
             `${usage.used.toLocaleString()} / ${max.toLocaleString()} トークン (${percent}%)`,
-            `_ウィンドウ ${config.contextWindowSize.toLocaleString()} から応答予約と autocompact バッファを除いた量を 100% とする_`,
+            `_ウィンドウ ${getWindowSize(usage.model, config).toLocaleString()} から応答予約と autocompact バッファを除いた量を 100% とする_`,
             '',
             `| 内訳 | トークン |`,
             `| --- | ---: |`,
@@ -507,10 +514,11 @@ class ContextUsageStatus {
             },
         ];
 
-        const max = getGaugeFullTokens(config.contextWindowSize);
         for (const session of this.sessions) {
             const usage = this.getUsage(session, config);
-            const percent = usage ? `${calculatePercent(usage.used, max)}%` : '-';
+            const percent = usage
+                ? `${calculatePercent(usage.used, getGaugeFullTokens(getWindowSize(usage.model, config)))}%`
+                : '-';
             items.push({
                 label: `$(pin) ${session.name}`,
                 description: this.pinnedSessionId === session.sessionId ? `${percent} · 選択中` : percent,

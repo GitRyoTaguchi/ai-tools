@@ -49,7 +49,8 @@ VSCode の Claude Code 拡張には `/context` 相当のモーダルはあるが
 | 設定 | 既定値 | 説明 |
 | --- | --- | --- |
 | `enabled` | `true` | ステータスバー表示の有効/無効 |
-| `contextWindowSize` | `200000` | コンテキストウィンドウのトークン数。1M コンテキストのモデルを使う場合は `1000000` |
+| `contextWindowSizeByModel` | Opus / Sonnet / Haiku 5.5 が `400000` | モデル ID ごとのウィンドウサイズ。そのモデルで `/context` を実行して表示される上限値を指定する |
+| `contextWindowSize` | `200000` | 上の指定が無いモデルに使うウィンドウサイズ |
 | `pollIntervalMs` | `3000` | トランスクリプトを確認する間隔（ミリ秒）。ウィンドウ非フォーカス時は自動で 4 倍に伸びる |
 | `warnThreshold` | `50` | この使用率(%)を超えると警告色 |
 | `errorThreshold` | `90` | この使用率(%)を超えるとエラー色 |
@@ -68,10 +69,11 @@ Claude Code がローカルに書き出すファイルを読んでいる。拡�
 
 ```
 使用量 = input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens
-100%   = contextWindowSize - 20,000（応答予約） - 13,000（autocompact バッファ）
+100%   = ウィンドウサイズ - 20,000（応答予約） - 13,000（autocompact バッファ）
 ```
 
-Claude Code 本体（VSCode 拡張の webview）のゲージと同じ式。200k ウィンドウなら 167k が 100% になる。
+Claude Code 本体（VSCode 拡張の webview）のゲージと同じ式。400k ウィンドウなら 367k が 100% になる。
+ウィンドウサイズはモデル自体の上限（1M など）ではなく、`/context` が表示する autocompact の基準値。
 `includeOutputTokens` を `false` にすると `output_tokens` を加算しない。
 
 ### 表示するセッションの選び方
@@ -105,12 +107,10 @@ Claude Code 本体（VSCode 拡張の webview）のゲージと同じ式。200k 
 - **名前の無いセッション**: タブが「Claude Code」のままのセッションは照合できない
 - **チャット欄への表示**: 他の拡張の webview には描画できない。チャット欄に常に出したい場合は
   VSCode 設定の `claudeCode.contextUsageThreshold` を `0` にすると Claude Code 本体のゲージが常時表示される
-- **autocompact の閾値を下げている場合**: `/autocompact` でしきい値を下げると本体のゲージの分母も
-  小さくなるが、この拡張は反映しない
 - **`/context` との差**: `/context` はカテゴリ別の内訳の合計、この拡張は直近リクエストの実トークン数を
   表示するため、数 % のズレが出る
-- **コンテキストウィンドウのサイズ**: トランスクリプトに記録されていないため設定値を使う。
-  モデルを切り替えても自動追従しない
+- **コンテキストウィンドウのサイズ**: トランスクリプトに記録されていないため `contextWindowSizeByModel` の指定を使う。
+  新しいモデルや、`/autocompact` でしきい値を変えた場合は設定を合わせる
 - macOS / Linux では未検証
 
 ## インストール
