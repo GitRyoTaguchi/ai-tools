@@ -202,8 +202,15 @@ test('dotnet build で解析し、規約のルール ID ごとにまとめる', 
     assert.deepEqual(json.notInProject, ['Assets/Scripts/NotCompiled.cs']);
     assert.deepEqual(json.projectsWithoutAnalyzer, []);
     const diagnostics = json.findings.map(finding => `${finding.Rule}:${finding.Diagnostic}:${finding.Line}`);
-    assert.ok(diagnostics.includes('UNUSED-01:CS0168:7'), diagnostics.join(', '));
-    assert.ok(diagnostics.includes('DOC-01:AIT1001:3'), diagnostics.join(', '));
-    assert.ok(diagnostics.includes('MAGIC-01:AIT7001:8'), diagnostics.join(', '));
+    // OS によってアナライザの診断が出ないときに原因を追えるよう、生成した .editorconfig とビルドログを添える
+    const failureDetail = () => [
+        diagnostics.join(', '),
+        `root: ${root} (realpath: ${fs.realpathSync(root)})`,
+        `--- .editorconfig ---\n${fs.readFileSync(path.join(root, '.editorconfig'), 'utf8')}`,
+        `--- dotnet-build.log ---\n${fs.readFileSync(path.join(outDir, 'dotnet-build.log'), 'utf8')}`,
+    ].join('\n');
+    assert.ok(diagnostics.includes('UNUSED-01:CS0168:7'), failureDetail());
+    assert.ok(diagnostics.includes('DOC-01:AIT1001:3'), failureDetail());
+    assert.ok(diagnostics.includes('MAGIC-01:AIT7001:8'), failureDetail());
     assert.match(fs.readFileSync(path.join(outDir, 'static-analysis.md'), 'utf8'), /### 確定（static）/);
 });
