@@ -11,3 +11,7 @@ desktop.ini
 # Node と VSIX（VSIX はマネージャーやスクリプトが一時フォルダに作る。手で作ったものもコミットしない）
 node_modules/
 *.vsix
+
+# アナライザのビルド出力（配布する DLL は unity-AITools/Analyzers にコピーしてコミットする）
+analyzers/**/bin/
+analyzers/**/obj/

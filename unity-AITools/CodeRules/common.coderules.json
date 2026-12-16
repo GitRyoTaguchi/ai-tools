@@ -1,0 +1,180 @@
+{
+  "$schema": "./coderules.schema.json",
+  "version": 1,
+  "rules": [
+    {
+      "id": "DOC-01",
+      "title": "型・メソッド・ローカル関数・コンストラクタには、可視性を問わず /// <summary> を付ける",
+      "check": "static",
+      "diagnostics": ["AIT1001"],
+      "severity": "warning"
+    },
+    {
+      "id": "DOC-02",
+      "title": "summary は1行・日本語で書く",
+      "check": "static",
+      "diagnostics": ["AIT1002"],
+      "severity": "warning"
+    },
+    {
+      "id": "DOC-03",
+      "title": "summary に「何をするか」と、失敗時の挙動・制約を書く。実装と内容が合っている",
+      "check": "ai",
+      "review": "summary が実装と食い違っていないか。null を返す・例外を投げる・何もしないなどの失敗時の挙動や制約が、必要な場合に書かれているか。"
+    },
+    {
+      "id": "DOC-04",
+      "title": "<param> は、名前から意味が分からない引数にだけ付ける",
+      "check": "ai",
+      "review": "意味や単位が名前から読み取れない引数に <param> が無い、または自明な引数に <param> を付けていないか。"
+    },
+    {
+      "id": "DOC-05",
+      "title": "関数の説明を // で書かない（/// <summary> にする）",
+      "check": "static",
+      "diagnostics": ["AIT1003"],
+      "severity": "warning"
+    },
+    {
+      "id": "DOC-06",
+      "title": "意味や単位が名前から分からないフィールド・プロパティに summary を付ける",
+      "check": "ai",
+      "review": "単位（秒・ピクセル・割合など）や意味が名前から分からないフィールド・プロパティに summary が無いか。"
+    },
+    {
+      "id": "CMT-01",
+      "title": "メソッド内のコメントは「なぜ」を1行で書く。「何を」は書かず、自明な処理にはコメントを付けない",
+      "check": "ai",
+      "review": "処理をなぞるだけのコメント、命名で表せる「何を」のコメント、2行以上の説明コメントが無いか。理由が要る箇所に「なぜ」のコメントが無いか。"
+    },
+    {
+      "id": "DESIGN-01",
+      "title": "シンプルに作る。過剰な抽象化や、タスクの範囲を超えた変更をしない",
+      "check": "ai",
+      "review": "依頼の範囲を超えた機能追加・リファクタが無いか。今は1つしか実装の無い interface や、使う予定の無いレイヤーを足していないか。"
+    },
+    {
+      "id": "DESIGN-02",
+      "title": "拡張性: 変更に閉じて拡張に開き、責務が分かれ、具象への依存が強すぎない",
+      "check": "ai",
+      "review": "機能追加のたびに既存コードを広く直す構造になっていないか。1つのクラス・関数に責務を詰め込みすぎていないか。具象クラスへの依存で差し替えが難しくなっていないか。"
+    },
+    {
+      "id": "NULL-01",
+      "title": "Null になり得ないもの・[SerializeField] など、エンジンが保証するものに Null チェックを書かない",
+      "check": "hybrid",
+      "diagnostics": ["AIT4001"],
+      "severity": "suggestion",
+      "review": "候補のうち、任意参照として null を許している（未設定でも動く設計の）フィールドは除外する。インスペクタで必ず設定するものへのチェックだけを採用する。候補以外にも、null になり得ない値へのチェックが無いか。"
+    },
+    {
+      "id": "NULL-02",
+      "title": "バリデーションはシステム境界（ユーザー入力・外部 API・外部データ）でだけ行う",
+      "check": "ai",
+      "review": "内部の呼び出し同士で、呼び出し元が保証している値を重ねて検証していないか。逆に、外部から来る値の検証が抜けていないか。"
+    },
+    {
+      "id": "NAME-01",
+      "title": "省略形・略語を避け、意図が伝わる名前にする",
+      "check": "hybrid",
+      "diagnostics": ["AIT6001"],
+      "severity": "suggestion",
+      "optionPrefix": "ai_tools.naming",
+      "options": {
+        "bannedWords": ["mgr", "btn", "cnt", "tmp", "idx", "num", "str", "msg", "cfg", "ctrl", "img", "txt", "calc", "arr", "lst", "elem", "val", "cur"]
+      },
+      "review": "候補のうち、ドメインで一般的な語（id・ui など）として通じるものは除外する。一覧に無い略語や、意図が伝わらない曖昧な名前（data・info・manager だけの名前など）も見る。"
+    },
+    {
+      "id": "NS-01",
+      "title": "名前空間はルート＋1階層目の機能フォルダにする。Runtime / Editor は含めず、Editor コードは <Root>.Editor.<機能>、自動生成コードは末尾を Generated にする",
+      "check": "static",
+      "diagnostics": ["AIT2001", "AIT2002", "AIT2003", "AIT2004", "AIT2005"],
+      "severity": "warning",
+      "optionPrefix": "ai_tools.namespace",
+      "options": {
+        "root": null,
+        "ignoreFolders": ["Scripts", "Runtime", "Editor"],
+        "editorFolder": "Editor",
+        "generatedSuffix": "Generated"
+      }
+    },
+    {
+      "id": "NS-02",
+      "title": "機能グループ単位でサブ名前空間（機能フォルダ）を切る",
+      "check": "ai",
+      "review": "新しく作った機能フォルダ・名前空間の分け方が機能グループとして妥当か（既存の機能に入れるべきもの、細かく分けすぎたものが無いか）。"
+    },
+    {
+      "id": "ORDER-01",
+      "title": "フィールド・プロパティは型の先頭にまとめ、メソッドの間に挟まない",
+      "check": "static",
+      "diagnostics": ["AIT3001"],
+      "severity": "warning"
+    },
+    {
+      "id": "UNUSED-01",
+      "title": "未使用の using・変数・ローカル関数を残さない",
+      "check": "static",
+      "diagnostics": ["CS0168", "CS0219", "CS8321", "AIT9001"],
+      "severity": "warning"
+    },
+    {
+      "id": "UNUSED-02",
+      "title": "未使用の private メンバーを残さない",
+      "check": "hybrid",
+      "diagnostics": ["AIT9002"],
+      "severity": "suggestion",
+      "review": "候補のうち、文字列で呼ばれるもの（Invoke・SendMessage・アニメーションイベントなど）や、リフレクションで使うものは除外する。"
+    },
+    {
+      "id": "UNUSED-03",
+      "title": "未使用のコードは、削除する前にユーザーに確認を取る。確認なしに自動で削除しない",
+      "check": "practice"
+    },
+    {
+      "id": "MAGIC-01",
+      "title": "変更したくなる値やマジックナンバーを処理の中にハードコードしない",
+      "check": "hybrid",
+      "diagnostics": ["AIT7001"],
+      "severity": "suggestion",
+      "optionPrefix": "ai_tools.magic_number",
+      "options": {
+        "allowed": [0, 1, -1]
+      },
+      "review": "候補のうち、意味が自明な値（2 で割る、配列の添字、100 で割合にするなど）は除外する。調整したくなる値（速度・時間・個数の上限など）や、同じ値が複数箇所にあるものを採用する。数値以外の文字列・パスのハードコードも見る。"
+    },
+    {
+      "id": "LEN-01",
+      "title": "関数を長くしすぎない。ネストを深くしすぎない",
+      "check": "static",
+      "diagnostics": ["AIT8001", "AIT8002"],
+      "severity": "warning",
+      "optionPrefix": "ai_tools.complexity",
+      "options": {
+        "maxLines": 80,
+        "maxNesting": 4
+      }
+    },
+    {
+      "id": "BUG-01",
+      "title": "明らかなバグ・Null 参照・パフォーマンス上の重大な問題が無い",
+      "check": "ai",
+      "review": "静的解析で取れない範囲のバグ、Null 参照、毎フレームの GC アロケーションや重い検索（Find・GetComponent の多用）など、パフォーマンス上の重大な問題が無いか。"
+    },
+    {
+      "id": "UNITY-01",
+      "title": "Microsoft.Unity.Analyzers の推奨ルールに従う",
+      "check": "static",
+      "diagnostics": ["UNT0001", "UNT0002", "UNT0006", "UNT0007", "UNT0008", "UNT0010", "UNT0011", "UNT0014", "UNT0022", "UNT0023", "UNT0024", "UNT0029"],
+      "severity": "warning"
+    },
+    {
+      "id": "DOTNET-01",
+      "title": "Microsoft.CodeAnalysis.NetAnalyzers のうち、Unity でも意味のあるルールに従う（NetAnalyzers を導入したプロジェクトだけで効く）",
+      "check": "static",
+      "diagnostics": ["CA1806", "CA1825", "CA1829", "CA2200", "CA2241", "CA2245", "CA2011", "CA1069"],
+      "severity": "warning"
+    }
+  ]
+}

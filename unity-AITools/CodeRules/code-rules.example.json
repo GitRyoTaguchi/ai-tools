@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "scope": {
+    "include": ["Assets/Scripts/**.cs"],
+    "exclude": ["Assets/Scripts/ThirdParty/**"],
+    "generated": ["Assets/Scripts/**/Generated/**.cs"]
+  },
+  "override": {
+    "NS-01": { "options": { "root": "MyGame" } },
+    "LEN-01": { "options": { "maxLines": 60, "maxNesting": 3 } }
+  },
+  "disable": ["DOTNET-01"],
+  "rules": [
+    {
+      "id": "PJ-API-01",
+      "title": "ログは共通ロガーを使い、Debug.Log を直接呼ばない",
+      "check": "static",
+      "diagnostics": ["AIT5001"],
+      "severity": "warning",
+      "optionPrefix": "ai_tools.banned_api",
+      "options": {
+        "symbols": [
+          { "symbol": "UnityEngine.Debug.Log", "message": "共通ロガーを使う" }
+        ]
+      }
+    },
+    {
+      "id": "PJ-ARCH-01",
+      "title": "共通ライブラリにある仕組み（シングルトン・ログなど）をプロジェクトで作り直さない",
+      "check": "ai",
+      "review": "共通ライブラリにある仕組みと同じ役割のクラスを新しく作っていないか。"
+    }
+  ]
+}
