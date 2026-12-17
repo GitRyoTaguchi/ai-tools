@@ -2,7 +2,7 @@
   "name": "claude-config-viewer",
   "displayName": "Claude Config Viewer",
   "description": "Claude Code のスキル・サブエージェント・ルール・コマンドのツリー表示と、コンテキスト使用量のステータスバー表示",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "gitryotaguchi",
   "engines": {
     "vscode": "^1.80.0"
@@ -58,7 +58,21 @@
         "claudeConfigViewer.contextUsage.contextWindowSize": {
           "type": "number",
           "default": 200000,
-          "description": "コンテキストウィンドウのトークン数。1M コンテキストのモデルを使う場合は 1000000 にする"
+          "minimum": 50000,
+          "description": "contextWindowSizeByModel に指定の無いモデルに使うコンテキストウィンドウのトークン数。使用率はここから応答予約 (20k) と autocompact バッファ (13k) を除いた量を 100% として計算する (Claude Code 本体のゲージと同じ基準)"
+        },
+        "claudeConfigViewer.contextUsage.contextWindowSizeByModel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 50000
+          },
+          "default": {
+            "claude-opus-5-5": 400000,
+            "claude-sonnet-5-5": 400000,
+            "claude-haiku-5-5": 400000
+          },
+          "description": "モデル ID ごとのコンテキストウィンドウのトークン数。そのモデルのチャットで /context を実行して表示される上限値を指定する (モデル自体の上限ではなく autocompact が基準にする値)。指定の無いモデルは contextWindowSize を使う"
         },
         "claudeConfigViewer.contextUsage.pollIntervalMs": {
           "type": "number",
@@ -68,8 +82,8 @@
         },
         "claudeConfigViewer.contextUsage.warnThreshold": {
           "type": "number",
-          "default": 70,
-          "description": "この使用率 (%) を超えるとステータスバーを警告色にする"
+          "default": 50,
+          "description": "この使用率 (%) を超えるとステータスバーを警告色にする。既定値は Claude Code 本体がゲージを出し始める claudeCode.contextUsageThreshold の既定値に合わせている"
         },
         "claudeConfigViewer.contextUsage.errorThreshold": {
           "type": "number",
@@ -78,8 +92,8 @@
         },
         "claudeConfigViewer.contextUsage.includeOutputTokens": {
           "type": "boolean",
-          "default": false,
-          "description": "直近の応答の output トークンを使用量に加算する"
+          "default": true,
+          "description": "直近の応答の output トークンを使用量に加算する (Claude Code 本体のゲージは加算している)"
         },
         "claudeConfigViewer.contextUsage.includeTerminalSessions": {
           "type": "boolean",

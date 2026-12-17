@@ -12,12 +12,26 @@ const { TOOL_ENABLED_SETTING, isToolEnabled } = require('./enabledSetting');
  *   ~/.claude/projects/<slug>/<id>.jsonl   … 会話トランスクリプト
  * いずれも内部仕様なので、パース失敗時は例外を出さずバーを隠すだけに留める。
  *
- * 制約: 同一ウィンドウで複数のチャットタブを開いた場合、どのタブがフォーカス中かは
- * 拡張側から判別できない。既定はトランスクリプトの更新が最も新しいセッションに追従し、
- * 固定したい場合はステータスバーのクリックからピン留めする。
+ * 表示セッション: エディタ領域のアクティブな Claude タブのラベル（= セッション名）で照合して追従する。
+ * 照合できない場合（サイドバーで開いている、名前が未設定など）はトランスクリプトの更新が最も新しい
+ * セッションに追従し、固定したい場合はステータスバーのクリックからピン留めする。
+ *
+ * 使用率: Claude Code 本体のゲージに合わせ、ウィンドウから応答用の予約と autocompact バッファを
+ * 差し引いた量を 100% とし、output トークンも使用量に含める。
  */
 
 const CONFIG_SECTION = 'claudeConfigViewer.contextUsage';
+const CLAUDE_PANEL_VIEW_TYPE = 'claudeVSCodePanel';
+/** 名前の無いセッションのタブラベル */
+const DEFAULT_PANEL_TITLE = 'Claude Code';
+const TAB_TITLE_ELLIPSIS = '…';
+/** 本体がタブラベルを省略し始める文字数 (UTF-16 単位)。これを超える名前は先頭 TAB_TITLE_KEPT_LENGTH 文字 + 「…」になる */
+const TAB_TITLE_MAX_LENGTH = 25;
+const TAB_TITLE_KEPT_LENGTH = 24;
+/** Claude Code 本体がゲージの分母から差し引く応答用の予約トークン数（maxOutputTokens の上限値） */
+const GAUGE_OUTPUT_RESERVE_TOKENS = 20000;
+/** Claude Code 本体がゲージの分母から差し引く autocompact バッファのトークン数 */
+const GAUGE_AUTOCOMPACT_BUFFER_TOKENS = 13000;
 const TAIL_BYTES_STEPS = [256 * 1024, 4 * 1024 * 1024, Number.MAX_SAFE_INTEGER];
 const BAR_SEGMENTS = 10;
 const BAR_FULL = '▓';
@@ -34,10 +48,11 @@ function getConfig() {
         // マネージャーで拡張ごと無効にされたときもステータスバーを止める
         enabled: c.get('enabled', true) && isToolEnabled(),
         contextWindowSize: c.get('contextWindowSize', 200000),
+        contextWindowSizeByModel: c.get('contextWindowSizeByModel', {}),
         pollIntervalMs: c.get('pollIntervalMs', 3000),
-        warnThreshold: c.get('warnThreshold', 70),
+        warnThreshold: c.get('warnThreshold', 50),
         errorThreshold: c.get('errorThreshold', 90),
-        includeOutputTokens: c.get('includeOutputTokens', false),
+        includeOutputTokens: c.get('includeOutputTokens', true),
         includeTerminalSessions: c.get('includeTerminalSessions', false),
     };
 }
@@ -99,6 +114,8 @@ function findLiveSessions(includeTerminalSessions) {
         sessions.push({
             sessionId: entry.sessionId,
             name: entry.name || entry.sessionId.slice(0, 8),
+            /** タブラベルとの照合用。表示用の name は ID で補完されるため照合に使えない */
+            rawName: entry.name || '',
             cwd: entry.cwd,
             transcriptPath,
             mtimeMs,
@@ -107,6 +124,45 @@ function findLiveSessions(includeTerminalSessions) {
 
     sessions.sort((a, b) => b.mtimeMs - a.mtimeMs);
     return sessions;
+}
+
+/** エディタ領域でアクティブな Claude Code パネルのタブラベルを返す。Claude のタブでなければ null */
+function getActiveClaudeTabLabel() {
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    if (!tab || !(tab.input instanceof vscode.TabInputWebview)) return null;
+    // 実行環境によって viewType に接頭辞が付くため末尾で判定する
+    if (!tab.input.viewType.endsWith(CLAUDE_PANEL_VIEW_TYPE)) return null;
+    return tab.label;
+}
+
+/**
+ * タブラベルに一致するセッションを返す。見つからなければ null。
+ * 省略されたラベルは長い名前との前方一致、それ以外は完全一致でのみ照合する（誤一致を避けるため）。
+ */
+function findSessionByTabLabel(sessions, label) {
+    if (label === DEFAULT_PANEL_TITLE) return null;
+    const isTruncated = label.endsWith(TAB_TITLE_ELLIPSIS) && label.length === TAB_TITLE_KEPT_LENGTH + TAB_TITLE_ELLIPSIS.length;
+    const prefix = isTruncated ? label.slice(0, TAB_TITLE_KEPT_LENGTH) : label;
+    // sessions は mtime 降順なので、同名が複数あれば最新が採られる
+    return sessions.find(s => s.rawName && (isTruncated
+        ? s.rawName.length > TAB_TITLE_MAX_LENGTH && s.rawName.startsWith(prefix)
+        : s.rawName === label)) || null;
+}
+
+/** モデルに対応するウィンドウサイズを返す。モデル別の指定が無いか正の数でなければ contextWindowSize を使う */
+function getWindowSize(model, config) {
+    const size = config.contextWindowSizeByModel[model];
+    return typeof size === 'number' && size > 0 ? size : config.contextWindowSize;
+}
+
+/** Claude Code 本体のゲージで 100% にあたるトークン数を返す。設定ミスで 0 以下にならないよう 1 を下限とする */
+function getGaugeFullTokens(contextWindowSize) {
+    return Math.max(1, contextWindowSize - GAUGE_OUTPUT_RESERVE_TOKENS - GAUGE_AUTOCOMPACT_BUFFER_TOKENS);
+}
+
+/** 使用量を、ゲージの 100% にあたるトークン数に対する使用率 (%) に変換する */
+function calculatePercent(usedTokens, fullTokens) {
+    return Math.round((usedTokens * 100) / fullTokens);
 }
 
 /** slug の変換規則に依存しないよう projects 配下を総当たりで探す */
@@ -239,6 +295,8 @@ class ContextUsageStatus {
         this.sessionsWatcher = null;
         this.watchedTranscriptPath = null;
         this.pinnedSessionId = null;
+        /** 最後にアクティブだった Claude タブのセッション。Claude 以外のタブへ移っても保持する */
+        this.focusedSessionId = null;
         this.sessions = [];
         this.usageCache = new Map();
     }
@@ -326,6 +384,7 @@ class ContextUsageStatus {
         }
 
         this.sessions = findLiveSessions(config.includeTerminalSessions);
+        this.updateFocusedSession();
         const active = this.resolveActiveSession();
         if (!active) {
             this.disposeTranscriptWatcher();
@@ -344,12 +403,34 @@ class ContextUsageStatus {
         this.render(active, usage, config);
     }
 
+    /** アクティブな Claude タブに対応するセッションを記録する。Claude 以外のタブなら前回の値を保ち、照合できない Claude タブなら解除する */
+    updateFocusedSession() {
+        const label = getActiveClaudeTabLabel();
+        if (label === null) return;
+        const session = findSessionByTabLabel(this.sessions, label);
+        // 照合できない Claude タブで前のタブのセッションを「アクティブ」と表示しないため
+        this.focusedSessionId = session ? session.sessionId : null;
+    }
+
+    /** タブ切り替え時は取得済みのセッション一覧で照合し直し、表示対象が変わったときだけ更新する */
+    onActiveTabChanged() {
+        const before = this.focusedSessionId;
+        this.updateFocusedSession();
+        if (this.focusedSessionId !== before) this.refresh();
+    }
+
+    /** 表示対象のセッションを返す。優先順はピン留め → アクティブなタブ → 更新が最も新しいもの */
     resolveActiveSession() {
         if (this.pinnedSessionId) {
             const pinned = this.sessions.find(s => s.sessionId === this.pinnedSessionId);
             if (pinned) return pinned;
             // ピン留め先が終了したら自動追従に戻す
             this.pinnedSessionId = null;
+        }
+        if (this.focusedSessionId) {
+            const focused = this.sessions.find(s => s.sessionId === this.focusedSessionId);
+            if (focused) return focused;
+            this.focusedSessionId = null;
         }
         return this.sessions[0] || null;
     }
@@ -367,8 +448,8 @@ class ContextUsageStatus {
     }
 
     render(session, usage, config) {
-        const max = config.contextWindowSize > 0 ? config.contextWindowSize : 200000;
-        const percent = Math.round((usage.used * 100) / max);
+        const max = getGaugeFullTokens(getWindowSize(usage.model, config));
+        const percent = calculatePercent(usage.used, max);
 
         this.statusBarItem.text =
             `$(dashboard) ${buildBar(percent)} ${percent}% ${formatTokens(usage.used)}/${formatTokens(max)}`;
@@ -390,6 +471,7 @@ class ContextUsageStatus {
             `**Claude Code コンテキスト使用量**`,
             '',
             `${usage.used.toLocaleString()} / ${max.toLocaleString()} トークン (${percent}%)`,
+            `_ウィンドウ ${getWindowSize(usage.model, config).toLocaleString()} から応答予約と autocompact バッファを除いた量を 100% とする_`,
             '',
             `| 内訳 | トークン |`,
             `| --- | ---: |`,
@@ -398,7 +480,7 @@ class ContextUsageStatus {
             `| cache creation | ${usage.cacheCreation.toLocaleString()} |`,
             `| output${config.includeOutputTokens ? '' : ' (未加算)'} | ${usage.output.toLocaleString()} |`,
             '',
-            `セッション: ${session.name}${this.pinnedSessionId ? ' (ピン留め中)' : ''}`,
+            `セッション: ${session.name}${this.describeFollowMode(session)}`,
             `モデル: ${usage.model || '-'}`,
             `最終更新: ${formatTime(usage.timestamp)}`,
         ];
@@ -413,13 +495,20 @@ class ContextUsageStatus {
         return tooltip;
     }
 
+    /** 表示中のセッションがどの規則で選ばれたかを示す接尾辞を返す */
+    describeFollowMode(session) {
+        if (this.pinnedSessionId === session.sessionId) return ' (ピン留め中)';
+        if (this.focusedSessionId === session.sessionId) return ' (アクティブなタブ)';
+        return ' (最新の更新)';
+    }
+
     async showPicker() {
         this.refresh();
 
         const config = getConfig();
         const items = [
             {
-                label: '$(sync) 自動（最新のセッションに追従）',
+                label: '$(sync) 自動（アクティブなタブに追従）',
                 description: this.pinnedSessionId ? '' : '選択中',
                 action: 'auto',
             },
@@ -428,7 +517,7 @@ class ContextUsageStatus {
         for (const session of this.sessions) {
             const usage = this.getUsage(session, config);
             const percent = usage
-                ? `${Math.round((usage.used * 100) / (config.contextWindowSize || 200000))}%`
+                ? `${calculatePercent(usage.used, getGaugeFullTokens(getWindowSize(usage.model, config)))}%`
                 : '-';
             items.push({
                 label: `$(pin) ${session.name}`,
@@ -478,6 +567,9 @@ function activate(context) {
         vscode.commands.registerCommand('claudeConfigViewer.contextUsage.pick', () => status.showPicker()),
         vscode.commands.registerCommand('claudeConfigViewer.contextUsage.refresh', () => status.refresh()),
         vscode.window.onDidChangeWindowState(() => status.restartPolling()),
+        // タブ切り替えに即座に追従させる（ポーリングを待たない）
+        vscode.window.tabGroups.onDidChangeTabs(() => status.onActiveTabChanged()),
+        vscode.window.tabGroups.onDidChangeTabGroups(() => status.onActiveTabChanged()),
         vscode.workspace.onDidChangeWorkspaceFolders(() => status.refresh()),
         vscode.workspace.onDidChangeConfiguration(event => {
             if (!event.affectsConfiguration(CONFIG_SECTION) && !event.affectsConfiguration(TOOL_ENABLED_SETTING)) return;
