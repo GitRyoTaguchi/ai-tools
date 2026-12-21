@@ -93,6 +93,7 @@
         const head = element('div', 'head');
         head.appendChild(buildIcon(card, icon));
         const text = element('div', 'text');
+        if (card.category) text.appendChild(element('div', 'category', card.category));
         text.appendChild(element('div', 'name', card.displayName));
         const meta = element('div', 'meta');
         meta.appendChild(element('span', `state state-${card.stateKind}`, card.stateLabel));
@@ -117,7 +118,7 @@
         }
         if (card.isSelf) actions.appendChild(element('span', 'self', 'このビュー'));
         if (card.menuActions.length > 0) {
-            actions.appendChild(button('…', 'more', 'ほかの操作', () => post('action', { action: 'menu', id: card.id })));
+            actions.appendChild(button('⋯', 'more', 'ほかの操作（ビューの場所を変える・アンインストールなど）', () => post('action', { action: 'menu', id: card.id })));
         }
         node.appendChild(actions);
         return node;
@@ -135,7 +136,7 @@
     function buildHint() {
         const box = element('div', 'hint');
         box.appendChild(element('span', null,
-            'ビューのタイトルをドラッグすると、分割・移動やアクティビティバーへの出し入れができます。カードの「…」→「ビューの場所を変える」からも移せます。'));
+            'ビューのタイトルをドラッグすると、分割・移動やアクティビティバーへの出し入れができます。カードの「⋯」→「ビューの場所を変える」からも移せます。'));
         box.appendChild(button('×', 'close', '案内を閉じる', () => post('dismissHint')));
         return box;
     }
@@ -151,18 +152,16 @@
         if (state.groups.length === 0) {
             root.appendChild(element('p', 'empty', '管理対象の拡張がありません（package.json に aiTools フィールドを持つ拡張が一覧に出ます）。'));
         }
+        // カテゴリごとに分けると 1 枚だけの行が並んで縦に長くなるため、1 つのグリッドに並べてカテゴリはカードに書く
+        const grid = element('div', 'grid');
         for (const group of state.groups) {
-            const section = element('section', 'group');
-            section.appendChild(element('h2', null, group.name));
-            const grid = element('div', 'grid');
             for (const card of group.cards) {
                 const node = buildCard(card, state.icons[card.id]);
                 node.dataset.id = card.id;
                 grid.appendChild(node);
             }
-            section.appendChild(grid);
-            root.appendChild(section);
         }
+        root.appendChild(grid);
         if (state.showHint) root.appendChild(buildHint());
         if (focusedId) {
             const again = root.querySelector(`[data-id="${CSS.escape(focusedId)}"]`);

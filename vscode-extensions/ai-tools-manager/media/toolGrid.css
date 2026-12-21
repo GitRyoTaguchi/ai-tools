@@ -6,24 +6,17 @@ body {
     font-size: var(--vscode-font-size);
 }
 
-.group h2 {
-    margin: 10px 0 6px;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--vscode-descriptionForeground);
-}
-
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 6px;
+    margin-top: 6px;
 }
 
 .card {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: 6px;
     padding: 8px;
     border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent));
@@ -51,7 +44,7 @@ body {
 
 .head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     min-width: 0;
 }
@@ -93,11 +86,22 @@ body {
     min-width: 0;
 }
 
+.category {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--vscode-descriptionForeground);
+}
+
+/* 名前は 2 行まで折り返し、それ以上は省略する */
 .name {
     font-weight: 600;
+    line-height: 1.3;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
 }
 
 .meta {
