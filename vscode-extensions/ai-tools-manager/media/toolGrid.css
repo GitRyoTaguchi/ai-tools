@@ -1,0 +1,196 @@
+/* ツール管理ビューのカード一覧。色は VSCode のテーマの変数に合わせる */
+body {
+    padding: 4px 8px 8px;
+    color: var(--vscode-foreground);
+    font-family: var(--vscode-font-family);
+    font-size: var(--vscode-font-size);
+}
+
+.group h2 {
+    margin: 10px 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--vscode-descriptionForeground);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 6px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+    border-radius: 4px;
+    background: var(--vscode-sideBarSectionHeader-background, transparent);
+    min-width: 0;
+}
+
+.card.clickable {
+    cursor: pointer;
+}
+
+.card.clickable:hover {
+    background: var(--vscode-list-hoverBackground);
+}
+
+.card:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder);
+    outline-offset: -1px;
+}
+
+.card.disabled .head {
+    opacity: 0.55;
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon .glyph {
+    width: 24px;
+    height: 24px;
+    background-color: var(--vscode-icon-foreground, var(--vscode-foreground));
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.icon img {
+    max-width: 28px;
+    max-height: 28px;
+}
+
+.icon.initial {
+    border-radius: 4px;
+    font-weight: 600;
+    background: var(--vscode-badge-background);
+    color: var(--vscode-badge-foreground);
+}
+
+.text {
+    min-width: 0;
+}
+
+.name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.state::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 3px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.state-ok { color: var(--vscode-testing-iconPassed, #3fb950); }
+.state-info { color: var(--vscode-notificationsInfoIcon-foreground, #3794ff); }
+.state-warning { color: var(--vscode-notificationsWarningIcon-foreground, #cca700); }
+.state-muted { color: var(--vscode-descriptionForeground); }
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+button {
+    padding: 2px 8px;
+    border: 1px solid var(--vscode-button-border, transparent);
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--vscode-button-secondaryForeground);
+    background: var(--vscode-button-secondaryBackground);
+}
+
+button:hover {
+    background: var(--vscode-button-secondaryHoverBackground);
+}
+
+button:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder);
+}
+
+button.primary {
+    color: var(--vscode-button-foreground);
+    background: var(--vscode-button-background);
+}
+
+button.primary:hover {
+    background: var(--vscode-button-hoverBackground);
+}
+
+button.toggle.on {
+    color: var(--vscode-testing-iconPassed, #3fb950);
+}
+
+button.more {
+    margin-left: auto;
+    padding: 2px 6px;
+}
+
+.self {
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 6px 8px;
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+    border-left: 2px solid var(--vscode-textLink-foreground);
+}
+
+.hint .close {
+    flex: none;
+    padding: 0 6px;
+    background: transparent;
+    color: inherit;
+}
+
+.welcome p,
+.empty {
+    color: var(--vscode-descriptionForeground);
+}
