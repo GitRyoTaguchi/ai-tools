@@ -3,6 +3,18 @@
 (function () {
     const vscode = acquireVsCodeApi();
     const root = document.getElementById('root');
+    /** ドラッグ中のカードを表す dataTransfer の型 */
+    const DRAG_TYPE = 'application/x-ai-tools-card';
+    /** カードをドロップできる移動先。target は拡張側の moveViewTo の移動先と同じ値 */
+    const DROP_TARGETS = [
+        { target: 'aiTools', label: 'AI Tools', detail: 'AI Tools の中へ戻す' },
+        { target: 'explorer', label: 'エクスプローラー', detail: 'エクスプローラーの中へ移す' },
+        { target: 'pick', label: '新しいアイコン・その他', detail: 'VSCode の移動先の選択画面を開く' },
+    ];
+    /** ドラッグ中のカードの拡張 ID（ドラッグしていなければ null） */
+    let draggingId = null;
+    /** ドラッグ中に届いた表示の更新。描き直すとドラッグ中の要素が消えるため、ドラッグが終わってから描く */
+    let deferredState = null;
 
     /** 要素を作る。text を渡すと textContent に入れる */
     function element(tag, className, text) {
@@ -83,6 +95,7 @@
                 post('action', { action: 'focus', id: card.id });
             });
         }
+        if (card.canMoveView) makeDraggable(node, card);
         if (card.menuActions.length > 0) {
             node.addEventListener('contextmenu', event => {
                 event.preventDefault();
@@ -124,6 +137,58 @@
         return node;
     }
 
+    /** カードをドラッグできるようにする。ドラッグ中は移動先の枠を出す */
+    function makeDraggable(node, card) {
+        node.draggable = true;
+        node.classList.add('draggable');
+        node.addEventListener('dragstart', event => {
+            draggingId = card.id;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData(DRAG_TYPE, card.id);
+            node.classList.add('dragging');
+            document.body.classList.add('dragging');
+        });
+        node.addEventListener('dragend', () => {
+            draggingId = null;
+            node.classList.remove('dragging');
+            document.body.classList.remove('dragging');
+            if (deferredState) {
+                const state = deferredState;
+                deferredState = null;
+                render(state);
+            }
+        });
+    }
+
+    /** ドラッグ中に出す移動先の枠 */
+    function buildDropZones() {
+        const box = element('div', 'drop-zones');
+        box.appendChild(element('div', 'drop-title', 'ここにドロップしてビューを移す'));
+        const row = element('div', 'drop-row');
+        for (const zone of DROP_TARGETS) {
+            const target = element('div', 'drop-target');
+            target.title = zone.detail;
+            target.appendChild(element('div', 'drop-label', zone.label));
+            target.appendChild(element('div', 'drop-detail', zone.detail));
+            target.addEventListener('dragover', event => {
+                if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                target.classList.add('over');
+            });
+            target.addEventListener('dragleave', () => target.classList.remove('over'));
+            target.addEventListener('drop', event => {
+                event.preventDefault();
+                target.classList.remove('over');
+                const id = event.dataTransfer.getData(DRAG_TYPE) || draggingId;
+                if (id) post('action', { action: 'moveViewTo', id, target: zone.target });
+            });
+            row.appendChild(target);
+        }
+        box.appendChild(row);
+        return box;
+    }
+
     /** リポジトリが未設定のときの案内 */
     function buildWelcome() {
         const box = element('div', 'welcome');
@@ -136,13 +201,17 @@
     function buildHint() {
         const box = element('div', 'hint');
         box.appendChild(element('span', null,
-            'ビューのタイトルをドラッグすると、分割・移動やアクティビティバーへの出し入れができます。カードの「⋯」→「ビューの場所を変える」からも移せます。'));
+            'カードをドラッグすると、ビューを AI Tools・エクスプローラー・新しいアイコンなどへ移せます。ビューのタイトルを直接ドラッグして、分割・移動やアクティビティバーへの出し入れもできます。'));
         box.appendChild(button('×', 'close', '案内を閉じる', () => post('dismissHint')));
         return box;
     }
 
     /** 全体を描き直す。フォーカスしていたカードは描き直した後も保つ */
     function render(state) {
+        if (draggingId) {
+            deferredState = state;
+            return;
+        }
         const focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
         root.textContent = '';
         if (!state.configured) {
@@ -162,6 +231,7 @@
             }
         }
         root.appendChild(grid);
+        if (grid.querySelector('.draggable')) root.insertBefore(buildDropZones(), grid);
         if (state.showHint) root.appendChild(buildHint());
         if (focusedId) {
             const again = root.querySelector(`[data-id="${CSS.escape(focusedId)}"]`);

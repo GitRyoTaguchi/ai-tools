@@ -33,6 +33,61 @@ body {
     background: var(--vscode-list-hoverBackground);
 }
 
+.card.draggable {
+    cursor: grab;
+}
+
+.card.dragging {
+    opacity: 0.4;
+}
+
+/* 移動先の枠。ドラッグ中だけ一覧の上に出す */
+.drop-zones {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 0;
+    background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+body.dragging .drop-zones {
+    display: block;
+}
+
+.drop-title {
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.drop-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 6px;
+}
+
+.drop-target {
+    padding: 8px 6px;
+    border: 1px dashed var(--vscode-focusBorder);
+    border-radius: 4px;
+    text-align: center;
+}
+
+.drop-target.over {
+    border-style: solid;
+    background: var(--vscode-list-dropBackground, var(--vscode-list-hoverBackground));
+}
+
+.drop-label {
+    font-weight: 600;
+}
+
+.drop-detail {
+    font-size: 10px;
+    color: var(--vscode-descriptionForeground);
+}
+
 .card:focus-visible {
     outline: 1px solid var(--vscode-focusBorder);
     outline-offset: -1px;

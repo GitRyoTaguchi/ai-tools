@@ -68,6 +68,7 @@ test('状態に応じてカードのボタンとメニューを出し分ける',
     assert.equal(notInstalled.primaryAction, 'install');
     assert.equal(notInstalled.canToggle, false);
     assert.deepEqual(notInstalled.menuActions, ['openReadme', 'openFolder']);
+    assert.equal(notInstalled.canMoveView, false);
     assert.equal(notInstalled.versionText, 'v0.2.0');
 
     const update = cards.buildCard(makeEntry({ state: 'updateAvailable', installedVersion: '0.1.0' }), options);
@@ -80,6 +81,11 @@ test('状態に応じてカードのボタンとメニューを出し分ける',
     assert.equal(upToDate.primaryAction, null);
     assert.equal(upToDate.canToggle, true);
     assert.equal(upToDate.stateLabel, '最新');
+    assert.equal(upToDate.canMoveView, true);
+    assert.equal(cards.buildCard(makeEntry({ viewId: null }), options).canMoveView, false);
+    const disabled = cards.buildCard(makeEntry({ enabled: false }), options);
+    assert.equal(disabled.canMoveView, false);
+    assert.equal(disabled.menuActions.includes('moveView'), false);
 
     const pending = cards.buildCard(makeEntry({ state: 'updateAvailable', installedVersion: '0.1.0', pending: 'install' }), options);
     assert.equal(pending.primaryAction, null);
@@ -98,6 +104,7 @@ test('マネージャー自身はアンインストールとビューの移動�
     assert.equal(self.focus.available, false);
     assert.equal(self.menuActions.includes('uninstall'), false);
     assert.equal(self.menuActions.includes('moveView'), false);
+    assert.equal(self.canMoveView, false);
 });
 
 test('カテゴリが最初に出てきた順にまとめ、行の順番は保つ', () => {

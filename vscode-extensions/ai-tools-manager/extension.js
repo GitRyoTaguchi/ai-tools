@@ -13,6 +13,11 @@ const REPOSITORY_SETTING = 'aiTools.repositoryPath';
 const REPOSITORY_PROMPTED_KEY = 'aiTools.repositoryPrompted';
 /** 配置の変え方の案内を閉じたかどうか（globalState のキー） */
 const LAYOUT_HINT_DISMISSED_KEY = 'aiTools.layoutHintDismissed';
+/** カードのドロップ先と、移動先のビューコンテナ ID */
+const VIEW_DESTINATIONS = Object.freeze({
+    aiTools: 'workbench.view.extension.aiTools',
+    explorer: 'workbench.view.explorer',
+});
 /** カードの「…」メニューの表示名 */
 const MENU_LABELS = new Map(toolCardModel.MENU_ACTIONS.map(item => [item.action, item]));
 /** リポジトリの package.json を見張るパターン（リポジトリのルートからの相対） */
@@ -99,7 +104,7 @@ class ToolManager {
         }
         const entry = this.findEntry(message.id);
         if (!entry) return;
-        this.runAction(message.action, entry).catch(error => {
+        this.runAction(message.action, entry, message).catch(error => {
             vscode.window.showErrorMessage(`AI Tools: ${error.message}`);
         });
     }
@@ -109,7 +114,7 @@ class ToolManager {
      * @param {string} action 操作の種類
      * @param {object} entry status.evaluateAll の要素
      */
-    async runAction(action, entry) {
+    async runAction(action, entry, message = {}) {
         switch (action) {
             case 'focus': return this.focusView(entry);
             case 'install':
@@ -118,6 +123,7 @@ class ToolManager {
             case 'disable': return this.setEnabled(entry, false);
             case 'uninstall': return this.uninstall(entry);
             case 'moveView': return this.moveView(entry);
+            case 'moveViewTo': return this.moveViewTo(entry, message.target);
             case 'openReadme': return this.openReadme(entry);
             case 'openFolder': return this.openFolder(entry);
             case 'showInExtensions': return this.showInExtensions(entry);
@@ -169,7 +175,31 @@ class ToolManager {
      */
     async moveView(entry) {
         if (!await this.focusView(entry)) return;
-        await vscode.commands.executeCommand('workbench.action.moveFocusedView');
+        // ビュー ID を渡すと、フォーカスの状態によらずそのビューの移動先を選ばせる
+        await vscode.commands.executeCommand('workbench.action.moveFocusedView', entry.viewId);
+    }
+
+    /**
+     * カードをドロップした移動先へビューを移す。既にある場所へは VSCode の内部コマンド vscode.moveViews で直接移し、
+     * 新しいアイコンなど直接移せない場所は VSCode の「ビューの移動」の選択画面を出す。
+     * @param {object} entry status.evaluateAll の要素
+     * @param {string} target 移動先（aiTools / explorer / pick）
+     */
+    async moveViewTo(entry, target) {
+        const destinationId = VIEW_DESTINATIONS[target];
+        if (!destinationId) {
+            if (target === 'pick') await this.moveView(entry);
+            return;
+        }
+        if (!entry.viewId || !this.checkFocusable(entry)) return;
+        try {
+            // vscode.moveViews は公開 API ではない。無くなった・引数が変わった場合は選択画面に切り替える
+            await vscode.commands.executeCommand('vscode.moveViews', { viewIds: [entry.viewId], destinationId });
+            await vscode.commands.executeCommand(`${entry.viewId}.focus`);
+        } catch (error) {
+            this.output.appendLine(`vscode.moveViews に失敗したため、選択画面を出します: ${error && error.message ? error.message : error}`);
+            await this.moveView(entry);
+        }
     }
 
     /**

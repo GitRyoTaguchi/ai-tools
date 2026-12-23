@@ -109,7 +109,9 @@ function buildCard(entry, options) {
     if (!entry.pending && entry.state === 'updateAvailable') primaryAction = 'update';
 
     const canUninstall = installed && !entry.pending && !isSelf;
-    const canMoveView = installed && Boolean(entry.viewId) && !isSelf;
+    const focus = resolveFocus(entry, isSelf, options.getConfig);
+    // 開けないビュー（無効・未インストールなど）は移しても見えないため、ドラッグとメニューには出さない
+    const canMoveView = focus.available;
     const menuActions = MENU_ACTIONS.filter(item => {
         switch (item.action) {
             case 'moveView': return canMoveView;
@@ -134,9 +136,10 @@ function buildCard(entry, options) {
         isSelf,
         enabled: entry.enabled,
         canToggle: installed && Boolean(entry.enabledSetting),
+        canMoveView,
         primaryAction,
         menuActions,
-        focus: resolveFocus(entry, isSelf, options.getConfig),
+        focus,
     };
 }
 
