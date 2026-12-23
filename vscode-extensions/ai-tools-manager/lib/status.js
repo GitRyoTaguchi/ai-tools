@@ -1,4 +1,5 @@
 const vscode = require('vscode');
+const { readPresentation } = require('./catalog');
 
 /**
  * リポジトリの拡張とインストール済みの拡張を突き合わせ、ツール管理ビューに出す状態を判定する。
@@ -92,6 +93,7 @@ function findOrphans(repositoryIds, pendingActions) {
             const manifest = extension.packageJSON;
             const meta = manifest.aiTools;
             return {
+                ...readPresentation(extension.extensionPath, manifest),
                 id: extension.id,
                 name: manifest.name,
                 displayName: manifest.displayName || manifest.name,

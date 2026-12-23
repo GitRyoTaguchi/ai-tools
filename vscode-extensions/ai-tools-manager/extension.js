@@ -4,13 +4,22 @@ const path = require('path');
 const catalog = require('./lib/catalog');
 const status = require('./lib/status');
 const installer = require('./lib/installer');
-const { ToolTreeProvider } = require('./lib/toolTreeProvider');
+const toolCardModel = require('./lib/toolCardModel');
+const { ToolGridProvider } = require('./lib/toolGridProvider');
 
 const VIEW_ID = 'aiTools.tools';
 const REPOSITORY_SETTING = 'aiTools.repositoryPath';
-const REPOSITORY_CONFIGURED_CONTEXT = 'aiTools.repositoryConfigured';
 /** 初回のリポジトリ選択の案内を出したかどうか（globalState のキー） */
 const REPOSITORY_PROMPTED_KEY = 'aiTools.repositoryPrompted';
+/** 配置の変え方の案内を閉じたかどうか（globalState のキー） */
+const LAYOUT_HINT_DISMISSED_KEY = 'aiTools.layoutHintDismissed';
+/** カードのドロップ先と、移動先のビューコンテナ ID */
+const VIEW_DESTINATIONS = Object.freeze({
+    aiTools: 'workbench.view.extension.aiTools',
+    explorer: 'workbench.view.explorer',
+});
+/** カードの「…」メニューの表示名 */
+const MENU_LABELS = new Map(toolCardModel.MENU_ACTIONS.map(item => [item.action, item]));
 /** リポジトリの package.json を見張るパターン（リポジトリのルートからの相対） */
 const MANIFEST_GLOB = `${catalog.EXTENSIONS_FOLDER}/*/package.json`;
 const REFRESH_DEBOUNCE_MS = 300;
@@ -28,8 +37,8 @@ class ToolManager {
         /** マネージャー自身の拡張 ID（小文字） */
         this.selfId = context.extension.id.toLowerCase();
         this.output = vscode.window.createOutputChannel('AI Tools');
-        this.provider = new ToolTreeProvider(this.selfId);
-        this.treeView = vscode.window.createTreeView(VIEW_ID, { treeDataProvider: this.provider });
+        this.provider = new ToolGridProvider(context.extensionUri, message => this.handleMessage(message));
+        this.viewRegistration = vscode.window.registerWebviewViewProvider(VIEW_ID, this.provider);
         /** 再読み込み待ちの操作。拡張 ID（小文字） → { action: 'install' | 'uninstall', version } */
         this.pendingActions = new Map();
         this.tools = [];
@@ -46,7 +55,7 @@ class ToolManager {
     dispose() {
         clearTimeout(this.refreshTimer);
         if (this.manifestWatcher) this.manifestWatcher.dispose();
-        this.treeView.dispose();
+        this.viewRegistration.dispose();
         this.output.dispose();
     }
 
@@ -64,13 +73,175 @@ class ToolManager {
     refresh() {
         const repositoryPath = this.getRepositoryPath();
         const configured = repositoryPath !== null && catalog.isRepositoryRoot(repositoryPath);
-        vscode.commands.executeCommand('setContext', REPOSITORY_CONFIGURED_CONTEXT, configured);
 
         this.tools = configured ? catalog.scanTools(repositoryPath) : [];
-        // 未設定のときは一覧を空にして、viewsWelcome の「リポジトリを選択」ボタンを出す
+        // 未設定のときは一覧を空にして、ビューに「リポジトリを選択」ボタンを出す
         this.entries = configured ? status.evaluateAll(this.tools, this.pendingActions) : [];
-        this.provider.setEntries(this.entries);
+        const configuration = vscode.workspace.getConfiguration();
+        const groups = toolCardModel.buildCardGroups(this.entries, {
+            selfId: this.selfId,
+            getConfig: key => configuration.get(key),
+        });
+        const showHint = !this.context.globalState.get(LAYOUT_HINT_DISMISSED_KEY);
+        this.provider.setState({ configured, groups, showHint }, this.entries);
         this.updateBadge();
+    }
+
+    /**
+     * Webview からの操作を受け取って実行する。
+     * @param {{type: string, action?: string, id?: string}} message
+     */
+    handleMessage(message) {
+        if (!message) return;
+        if (message.type === 'dismissHint') {
+            this.context.globalState.update(LAYOUT_HINT_DISMISSED_KEY, true).then(() => this.refresh());
+            return;
+        }
+        if (message.type !== 'action') return;
+        if (message.action === 'selectRepository') {
+            this.selectRepository();
+            return;
+        }
+        const entry = this.findEntry(message.id);
+        if (!entry) return;
+        this.runAction(message.action, entry, message).catch(error => {
+            vscode.window.showErrorMessage(`AI Tools: ${error.message}`);
+        });
+    }
+
+    /**
+     * カードの操作を 1 つ実行する。
+     * @param {string} action 操作の種類
+     * @param {object} entry status.evaluateAll の要素
+     */
+    async runAction(action, entry, message = {}) {
+        switch (action) {
+            case 'focus': return this.focusView(entry);
+            case 'install':
+            case 'update': return this.install(entry);
+            case 'enable': return this.setEnabled(entry, true);
+            case 'disable': return this.setEnabled(entry, false);
+            case 'uninstall': return this.uninstall(entry);
+            case 'moveView': return this.moveView(entry);
+            case 'moveViewTo': return this.moveViewTo(entry, message.target);
+            case 'openReadme': return this.openReadme(entry);
+            case 'openFolder': return this.openFolder(entry);
+            case 'showInExtensions': return this.showInExtensions(entry);
+            case 'menu': return this.showMenu(entry);
+            default: return undefined;
+        }
+    }
+
+    /**
+     * 拡張 ID（大文字小文字は区別しない）から一覧の行を探す。行そのものを渡された場合はそのまま返す。
+     * @param {string|object} idOrEntry
+     */
+    findEntry(idOrEntry) {
+        if (idOrEntry && typeof idOrEntry === 'object') return idOrEntry;
+        if (typeof idOrEntry !== 'string') return null;
+        const key = idOrEntry.toLowerCase();
+        return this.entries.find(entry => entry.id.toLowerCase() === key) || null;
+    }
+
+    /**
+     * カードから開けるかを判定し、開けないときは理由を知らせる。開けるなら true を返す。
+     */
+    checkFocusable(entry) {
+        const configuration = vscode.workspace.getConfiguration();
+        const focus = toolCardModel.resolveFocus(entry, entry.id.toLowerCase() === this.selfId, key => configuration.get(key));
+        if (focus.available) return true;
+        vscode.window.showInformationMessage(`AI Tools: ${entry.displayName} のビューを開けません（${focus.reason}）`);
+        return false;
+    }
+
+    /**
+     * 拡張のビューを開く。ビューを別の場所へ移していても、VSCode が今の場所で開く。
+     */
+    async focusView(entry) {
+        if (!this.checkFocusable(entry)) return false;
+        try {
+            await vscode.commands.executeCommand(`${entry.viewId}.focus`);
+            return true;
+        } catch (error) {
+            vscode.window.showWarningMessage(
+                `AI Tools: ${entry.displayName} のビューを開けませんでした。再読み込みすると開けることがあります（${error.message}）`);
+            return false;
+        }
+    }
+
+    /**
+     * 拡張のビューを開いてから、VSCode の「ビューの移動」を出す。
+     * 移動先の候補には、サイドバー・パネル・アクティビティバーの新しいアイコンなどが並ぶ。
+     */
+    async moveView(entry) {
+        if (!await this.focusView(entry)) return;
+        // ビュー ID を渡すと、フォーカスの状態によらずそのビューの移動先を選ばせる
+        await vscode.commands.executeCommand('workbench.action.moveFocusedView', entry.viewId);
+    }
+
+    /**
+     * カードをドロップした移動先へビューを移す。既にある場所へは VSCode の内部コマンド vscode.moveViews で直接移し、
+     * 新しいアイコンなど直接移せない場所は VSCode の「ビューの移動」の選択画面を出す。
+     * @param {object} entry status.evaluateAll の要素
+     * @param {string} target 移動先（aiTools / explorer / pick）
+     */
+    async moveViewTo(entry, target) {
+        const destinationId = VIEW_DESTINATIONS[target];
+        if (!destinationId) {
+            if (target === 'pick') await this.moveView(entry);
+            return;
+        }
+        if (!entry.viewId || !this.checkFocusable(entry)) return;
+        try {
+            // vscode.moveViews は公開 API ではない。無くなった・引数が変わった場合は選択画面に切り替える
+            await vscode.commands.executeCommand('vscode.moveViews', { viewIds: [entry.viewId], destinationId });
+            await vscode.commands.executeCommand(`${entry.viewId}.focus`);
+        } catch (error) {
+            this.output.appendLine(`vscode.moveViews に失敗したため、選択画面を出します: ${error && error.message ? error.message : error}`);
+            await this.moveView(entry);
+        }
+    }
+
+    /**
+     * カードの「…」メニューを出し、選んだ操作を実行する。
+     */
+    async showMenu(entry) {
+        const card = toolCardModel.buildCard(entry, {
+            selfId: this.selfId,
+            getConfig: key => vscode.workspace.getConfiguration().get(key),
+        });
+        const items = card.menuActions.map(action => ({ ...MENU_LABELS.get(action) }));
+        if (items.length === 0) return;
+        const picked = await vscode.window.showQuickPick(items, { title: entry.displayName, placeHolder: '操作を選択' });
+        if (picked) await this.runAction(picked.action, entry);
+    }
+
+    /**
+     * 開けるビューを持つ拡張を選ばせて、そのビューを開く（コマンドパレットから使う）。
+     */
+    async pickAndFocus() {
+        const configuration = vscode.workspace.getConfiguration();
+        const items = this.entries
+            .filter(entry => toolCardModel.resolveFocus(entry, entry.id.toLowerCase() === this.selfId, key => configuration.get(key)).available)
+            .map(entry => ({ label: entry.displayName, description: entry.category, entry }));
+        if (items.length === 0) {
+            vscode.window.showInformationMessage('AI Tools: 開けるビューがありません。');
+            return;
+        }
+        const picked = await vscode.window.showQuickPick(items, { placeHolder: '開くツールを選択' });
+        if (picked) await this.focusView(picked.entry);
+    }
+
+    /**
+     * 確認のうえ、VSCode のすべてのビューの配置を既定に戻す（自作拡張以外のビューも戻る）。
+     */
+    async resetViewLocations() {
+        const reset = '初期化する';
+        const picked = await vscode.window.showWarningMessage(
+            'ビューの配置を初期化しますか？ VSCode のすべてのビュー（自作拡張以外も含む）が既定の場所に戻ります。',
+            { modal: true }, reset);
+        if (picked !== reset) return;
+        await vscode.commands.executeCommand('workbench.action.resetViewLocations');
     }
 
     /**
@@ -86,7 +257,7 @@ class ToolManager {
      */
     updateBadge() {
         const count = this.getUpdatableEntries().length;
-        this.treeView.badge = count > 0 ? { value: count, tooltip: `${count} 件の更新があります` } : undefined;
+        this.provider.setBadge(count > 0 ? { value: count, tooltip: `${count} 件の更新があります` } : undefined);
     }
 
     /**
@@ -381,16 +552,26 @@ function activate(context) {
         vscode.commands.registerCommand('aiTools.refresh', () => manager.refresh()),
         vscode.commands.registerCommand('aiTools.selectRepository', () => manager.selectRepository()),
         vscode.commands.registerCommand('aiTools.updateAll', () => manager.updateAll()),
-        vscode.commands.registerCommand('aiTools.install', entry => manager.install(entry)),
-        vscode.commands.registerCommand('aiTools.update', entry => manager.install(entry)),
-        vscode.commands.registerCommand('aiTools.uninstall', entry => manager.uninstall(entry)),
-        vscode.commands.registerCommand('aiTools.enable', entry => manager.setEnabled(entry, true)),
-        vscode.commands.registerCommand('aiTools.disable', entry => manager.setEnabled(entry, false)),
-        vscode.commands.registerCommand('aiTools.openFolder', entry => manager.openFolder(entry)),
-        vscode.commands.registerCommand('aiTools.openReadme', entry => manager.openReadme(entry)),
-        vscode.commands.registerCommand('aiTools.showInExtensions', entry => manager.showInExtensions(entry)),
+        vscode.commands.registerCommand('aiTools.install', target => manager.install(manager.findEntry(target))),
+        vscode.commands.registerCommand('aiTools.update', target => manager.install(manager.findEntry(target))),
+        vscode.commands.registerCommand('aiTools.uninstall', target => manager.uninstall(manager.findEntry(target))),
+        vscode.commands.registerCommand('aiTools.enable', target => manager.setEnabled(manager.findEntry(target), true)),
+        vscode.commands.registerCommand('aiTools.disable', target => manager.setEnabled(manager.findEntry(target), false)),
+        vscode.commands.registerCommand('aiTools.openFolder', target => manager.openFolder(manager.findEntry(target))),
+        vscode.commands.registerCommand('aiTools.openReadme', target => manager.openReadme(manager.findEntry(target))),
+        vscode.commands.registerCommand('aiTools.showInExtensions', target => manager.showInExtensions(manager.findEntry(target))),
         vscode.commands.registerCommand('aiTools.cleanupLegacy', () => manager.notifyLegacyExtensions()),
         vscode.commands.registerCommand('aiTools.showLog', () => manager.output.show()),
+        vscode.commands.registerCommand('aiTools.focusTool', target => {
+            const entry = manager.findEntry(target);
+            return entry ? manager.focusView(entry) : manager.pickAndFocus();
+        }),
+        vscode.commands.registerCommand('aiTools.resetViewLocations', () => manager.resetViewLocations()),
+        vscode.commands.registerCommand('aiTools.showLayoutHint', async () => {
+            await context.globalState.update(LAYOUT_HINT_DISMISSED_KEY, false);
+            manager.refresh();
+            manager.provider.focus();
+        }),
         vscode.extensions.onDidChange(() => manager.scheduleRefresh()),
         // ファイル監視はワークスペース外のフォルダで取りこぼすことがあるため、フォーカスが戻ったときにも読み直す
         vscode.window.onDidChangeWindowState(state => {

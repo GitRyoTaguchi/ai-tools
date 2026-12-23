@@ -9,6 +9,8 @@ const path = require('path');
 const EXTENSIONS_FOLDER = 'vscode-extensions';
 const DEFAULT_CATEGORY = 'その他';
 const DEFAULT_ORDER = 1000;
+/** アイコンの既定の場所（拡張のフォルダからの相対） */
+const DEFAULT_ICON = 'media/icon.svg';
 
 /**
  * リポジトリの中の拡張フォルダのパスを返す。
@@ -45,6 +47,7 @@ function readTool(folderPath) {
     if (!manifest.publisher || !manifest.name || !manifest.version) return null;
 
     return {
+        ...readPresentation(folderPath, manifest),
         id: `${manifest.publisher}.${manifest.name}`,
         name: manifest.name,
         displayName: manifest.displayName || manifest.name,
@@ -80,4 +83,35 @@ function scanTools(repositoryPath) {
     return tools;
 }
 
-module.exports = { EXTENSIONS_FOLDER, getExtensionsRoot, isRepositoryRoot, scanTools };
+/**
+ * カードに出すアイコンのファイルと、カードから開くビューの情報を package.json から読む。
+ * インストール済みの拡張（リポジトリに無いもの）にも使うため、aiTools フィールドが無くても動く。
+ * @param {string} folderPath 拡張のフォルダ
+ * @param {object} manifest package.json の中身
+ * @returns {{iconPath: string|null, viewId: string|null, viewWhen: string|null}}
+ */
+function readPresentation(folderPath, manifest) {
+    const meta = manifest.aiTools && typeof manifest.aiTools === 'object' ? manifest.aiTools : {};
+    const iconPath = path.join(folderPath, typeof meta.icon === 'string' ? meta.icon : DEFAULT_ICON);
+    const view = findView(manifest, typeof meta.focusView === 'string' ? meta.focusView : null);
+    return {
+        iconPath: fs.existsSync(iconPath) ? iconPath : null,
+        viewId: view ? view.id : null,
+        viewWhen: view && typeof view.when === 'string' ? view.when : null,
+    };
+}
+
+/**
+ * カードから開くビューを返す。指定が無ければ contributes.views の最初のビュー。
+ * @param {object} manifest package.json の中身
+ * @param {string|null} viewId aiTools.focusView で指定されたビュー ID
+ */
+function findView(manifest, viewId) {
+    const groups = manifest.contributes && manifest.contributes.views;
+    if (!groups || typeof groups !== 'object') return null;
+    const views = Object.values(groups).filter(Array.isArray).flat().filter(view => view && typeof view.id === 'string');
+    if (viewId) return views.find(view => view.id === viewId) || null;
+    return views[0] || null;
+}
+
+module.exports = { EXTENSIONS_FOLDER, getExtensionsRoot, isRepositoryRoot, scanTools, readPresentation };

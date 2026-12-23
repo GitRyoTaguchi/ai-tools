@@ -1,5 +1,5 @@
 const vscode = require('vscode');
-const { IssueTreeProvider, getRepositoryFolder } = require('./treeProvider');
+const { IssueTreeProvider } = require('./treeProvider');
 const { DetailPanel } = require('./detailPanel');
 const { editFilter } = require('./filters');
 const actions = require('./actions');
@@ -50,23 +50,20 @@ class RefreshTimer {
 
 /** 拡張を起動する */
 function activate(context) {
-    const provider = new IssueTreeProvider(context);
+    const output = vscode.window.createOutputChannel('Issue / PR ランチャー');
+    const provider = new IssueTreeProvider(context, output);
     const treeView = vscode.window.createTreeView(VIEW_ID, { treeDataProvider: provider, showCollapseAll: true });
     provider.onDidLoad = () => {
         treeView.description = provider.describe();
     };
 
-    const reloadWorkspaces = () => provider.reloadWorkspaces();
-    const startIssue = async issue => actions.startIssue(context, await provider.getRepository(), issue, reloadWorkspaces);
-    const startPullRequest = async (pullRequest, actionKey) =>
-        actions.startPullRequest(context, await provider.getRepository(), pullRequest, reloadWorkspaces, actionKey);
+    /** 項目のリポジトリで操作する。ブランチを切り替えたら、そのリポジトリのワークスペース節だけ取り直す */
+    const startIssue = (issue, target) =>
+        actions.startIssue(context, target, issue, () => provider.reloadWorkspaces(target.key));
+    const startPullRequest = (pullRequest, target, actionKey) =>
+        actions.startPullRequest(context, target, pullRequest, () => provider.reloadWorkspaces(target.key), actionKey);
 
-    const detailPanel = new DetailPanel(context, {
-        getRepository: () => provider.getRepository(),
-        getRepositoryFolder,
-        startIssue,
-        startPullRequest,
-    });
+    const detailPanel = new DetailPanel(context, { startIssue, startPullRequest });
 
     const refreshTimer = new RefreshTimer(treeView, () => provider.reload());
     refreshTimer.restart();
@@ -87,13 +84,18 @@ function activate(context) {
 
     context.subscriptions.push(
         treeView,
+        output,
         detailPanel,
         refreshTimer,
         vscode.commands.registerCommand('githubIssueLauncher.refresh', () => provider.reload()),
         vscode.commands.registerCommand('githubIssueLauncher.filter', () => editFilter(context, () => provider.reload())),
-        vscode.commands.registerCommand('githubIssueLauncher.start', guard(node =>
-            (node.type === 'issue' ? startIssue(node.item) : startPullRequest(node.item)))),
-        vscode.commands.registerCommand('githubIssueLauncher.openDetail', node => detailPanel.show(node.item.number)),
+        vscode.commands.registerCommand('githubIssueLauncher.start', guard(node => {
+            const target = provider.getRepositoryContext(node.repoKey);
+            return node.type === 'issue' ? startIssue(node.item, target) : startPullRequest(node.item, target);
+        })),
+        vscode.commands.registerCommand('githubIssueLauncher.openDetail', guard(node =>
+            detailPanel.show(node.item.number, provider.getRepositoryContext(node.repoKey)))),
+        vscode.commands.registerCommand('githubIssueLauncher.selectRepositories', guard(() => selectRepositories(provider))),
         vscode.commands.registerCommand('githubIssueLauncher.openInBrowser', node => vscode.env.openExternal(vscode.Uri.parse(node.item.url))),
         vscode.commands.registerCommand('githubIssueLauncher.copyUrl', async node => {
             await vscode.env.clipboard.writeText(node.item.url);
@@ -111,9 +113,13 @@ function activate(context) {
             }
             if (event.affectsConfiguration(`${CONFIG_SECTION}.refreshIntervalMinutes`)) refreshTimer.restart();
             if (event.affectsConfiguration(`${CONFIG_SECTION}.idleBranchPatterns`)
-                || event.affectsConfiguration(`${CONFIG_SECTION}.allowedAuthorAssociations`)) reloadIfEnabled();
+                || event.affectsConfiguration(`${CONFIG_SECTION}.allowedAuthorAssociations`)
+                || event.affectsConfiguration(`${CONFIG_SECTION}.hiddenRepositories`)) reloadIfEnabled();
         }),
-        vscode.workspace.onDidChangeWorkspaceFolders(reloadIfEnabled),
+        vscode.workspace.onDidChangeWorkspaceFolders(() => {
+            provider.invalidateRepositories();
+            reloadIfEnabled();
+        }),
         // 既に開いていたウィンドウが vscode.openFolder で前面に出た場合は、フォーカス取得時に要求を拾う
         vscode.window.onDidChangeWindowState(state => {
             if (state.focused) consumePendingLaunches(context);
@@ -121,6 +127,36 @@ function activate(context) {
     );
 
     consumePendingLaunches(context);
+}
+
+/**
+ * 表示するリポジトリを複数選択で選ばせ、選ばなかったものを hiddenRepositories に書く。
+ * ワークスペースを開いていればワークスペースの設定に、無ければユーザー設定に書く。
+ */
+async function selectRepositories(provider) {
+    if (provider.allRepositories.length === 0) {
+        vscode.window.showInformationMessage('ワークスペースに GitHub のリポジトリがありません。');
+        return;
+    }
+    const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
+    const hidden = new Set(config.get('hiddenRepositories', []).map(name => String(name).toLowerCase()));
+    const items = provider.allRepositories.map(repository => ({
+        label: repository.repository.nameWithOwner,
+        description: repository.folders.join('、'),
+        picked: !hidden.has(repository.key),
+        key: repository.key,
+    }));
+    const picked = await vscode.window.showQuickPick(items, { canPickMany: true, title: '表示するリポジトリを選択' });
+    if (!picked) return;
+    const pickedKeys = new Set(picked.map(item => item.key));
+    // ワークスペースに無いリポジトリの設定は、別のワークスペース用かもしれないので残す
+    const known = new Set(items.map(item => item.key));
+    const kept = config.get('hiddenRepositories', []).filter(name => !known.has(String(name).toLowerCase()));
+    const nextHidden = kept.concat(items.filter(item => !pickedKeys.has(item.key)).map(item => item.label));
+    const target = vscode.workspace.workspaceFile || (vscode.workspace.workspaceFolders || []).length > 0
+        ? vscode.ConfigurationTarget.Workspace
+        : vscode.ConfigurationTarget.Global;
+    await config.update('hiddenRepositories', nextHidden, target);
 }
 
 /** 他ウィンドウからの起動要求を処理する。無効のときは何もしない。失敗は通知するだけにして拡張の動作は止めない */

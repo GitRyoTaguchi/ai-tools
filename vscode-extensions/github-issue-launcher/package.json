@@ -2,7 +2,7 @@
   "name": "github-issue-launcher",
   "displayName": "Issue / PR ランチャー",
   "description": "リポジトリの Issue・PR を一覧・確認し、Issue から作業先ワークスペースを選んで Claude Code の対応セッションを起動する",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "gitryotaguchi",
   "repository": {
     "type": "git",
@@ -37,6 +37,11 @@
         "command": "githubIssueLauncher.refresh",
         "title": "Issue / PR: 更新",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "githubIssueLauncher.selectRepositories",
+        "title": "Issue / PR: 表示するリポジトリを選択",
+        "icon": "$(repo)"
       },
       {
         "command": "githubIssueLauncher.filter",
@@ -79,6 +84,11 @@
           "command": "githubIssueLauncher.refresh",
           "when": "view == githubIssueLauncher.items",
           "group": "navigation@2"
+        },
+        {
+          "command": "githubIssueLauncher.selectRepositories",
+          "when": "view == githubIssueLauncher.items",
+          "group": "1_settings@1"
         }
       ],
       "view/item/context": [
@@ -133,6 +143,12 @@
           "type": "boolean",
           "default": true,
           "description": "Issue / PR ランチャーを有効にする。false にするとビューを隠し、一覧の定期更新と別ウィンドウからの起動要求の受け取りも止める。AI Tools のツール管理ビューから切り替えられる"
+        },
+        "githubIssueLauncher.hiddenRepositories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "markdownDescription": "一覧に出さないリポジトリ（`owner/name`、大文字小文字は区別しない）。ワークスペースのフォルダのうち GitHub のリポジトリはすべて一覧に出るので、出したくないものをここに書く。ビューの「…」→「表示するリポジトリを選択」で変えられる"
         },
         "githubIssueLauncher.launchMode": {
           "type": "string",
