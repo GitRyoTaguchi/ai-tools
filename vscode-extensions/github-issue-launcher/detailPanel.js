@@ -145,7 +145,7 @@ function renderMessageHtml(message) {
 class DetailPanel {
     /**
      * @param {vscode.ExtensionContext} context media の読み込みに使う
-     * @param {object} handlers ボタンから呼ぶ処理 { getRepository, getRepositoryFolder, startIssue, startPullRequest }
+     * @param {object} handlers ボタンから呼ぶ処理 { startIssue(detail, target), startPullRequest(detail, target, key) }
      */
     constructor(context, handlers) {
         this.context = context;
@@ -156,25 +156,31 @@ class DetailPanel {
         this.detail = null;
         /** 表示中の番号。読み込み中に別の番号が開かれたら古い結果を捨てるために使う */
         this.number = null;
+        /** 表示中の項目のリポジトリと、gh・git を実行するフォルダ { key, repository, folder } */
+        this.target = null;
     }
 
-    /** 番号の詳細を取得して表示する（パネルが無ければ作る） */
-    async show(number) {
+    /**
+     * 番号の詳細を取得して表示する（パネルが無ければ作る）。
+     * @param {number} number Issue / PR の番号
+     * @param {{key: string, repository: object, folder: string}} target 項目のリポジトリ
+     */
+    async show(number, target) {
         this.ensurePanel();
         this.number = number;
+        this.target = target;
         this.detail = null;
-        this.panel.title = `#${number}`;
+        this.panel.title = `${target.repository.name} #${number}`;
         this.panel.webview.html = renderMessageHtml(`#${number} を読み込み中…`);
         this.panel.reveal();
         try {
-            const repository = await this.handlers.getRepository();
-            const detail = await github.getItemDetail(repository, number, this.handlers.getRepositoryFolder());
-            if (this.number !== number || !this.panel) return;
+            const detail = await github.getItemDetail(target.repository, number, target.folder);
+            if (this.number !== number || this.target !== target || !this.panel) return;
             this.detail = detail;
-            this.panel.title = `#${detail.number} ${detail.title}`;
+            this.panel.title = `${target.repository.name} #${detail.number} ${detail.title}`;
             this.panel.webview.html = renderHtml(this.panel.webview, this.context.extensionUri, detail);
         } catch (error) {
-            if (this.number !== number || !this.panel) return;
+            if (this.number !== number || this.target !== target || !this.panel) return;
             this.panel.webview.html = renderMessageHtml(`読み込みに失敗しました: ${error.message}`);
         }
     }
@@ -200,23 +206,24 @@ class DetailPanel {
                 if (this.detail) vscode.env.openExternal(vscode.Uri.parse(this.detail.url));
                 return;
             case 'reload':
-                if (this.number !== null) this.show(this.number);
+                if (this.number !== null && this.target) this.show(this.number, this.target);
                 return;
             case 'openFile':
                 await this.openFile(message.path, Number(message.line));
                 return;
             case 'startIssue':
-                if (this.detail) await this.handlers.startIssue(this.detail);
+                if (this.detail) await this.handlers.startIssue(this.detail, this.target);
                 return;
             case 'startPullRequest':
-                if (this.detail) await this.handlers.startPullRequest(this.detail, message.key);
+                if (this.detail) await this.handlers.startPullRequest(this.detail, this.target, message.key);
                 return;
         }
     }
 
     /** レビューコメントのファイルをリポジトリ内で開き、該当行を選択する。無ければエラー表示 */
     async openFile(relativePath, line) {
-        const root = vscode.Uri.file(this.handlers.getRepositoryFolder());
+        if (!this.target) return;
+        const root = vscode.Uri.file(this.target.folder);
         const target = vscode.Uri.joinPath(root, relativePath);
         // パスに .. を含めてリポジトリ外を開かせない
         if (!isInside(target.fsPath, root.fsPath)) return;

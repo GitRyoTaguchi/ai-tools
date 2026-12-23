@@ -2,7 +2,7 @@ const vscode = require('vscode');
 const github = require('./github');
 const workspaces = require('./workspaces');
 const launcher = require('./launcher');
-const { getRepositoryFolder, isLaunchAllowed, isCheckFailed } = require('./treeProvider');
+const { isLaunchAllowed, isCheckFailed } = require('./treeProvider');
 
 /**
  * 「対応」ボタンの処理。作業先の選択 → ブランチの準備 → Claude Code セッションの起動、までを行う。
@@ -110,14 +110,15 @@ async function confirmDirtyWorkspace(workspace) {
 
 /**
  * Issue の「対応」: 作業先を選び、作業ブランチを用意して、プロンプト入りの Claude Code セッションを開く。
+ * @param {{repository: object, folder: string}} target Issue のリポジトリと、gh・git を実行するフォルダ
  * @param {() => void} onWorkspacesChanged ブランチを切り替えた後に一覧を更新するためのコールバック
  */
-async function startIssue(context, repository, issue, onWorkspacesChanged) {
+async function startIssue(context, target, issue, onWorkspacesChanged) {
+    const { repository, folder: repositoryFolder } = target;
     if (!isLaunchAllowed(issue)) {
         vscode.window.showWarningMessage(`#${issue.number} の作成者（${issue.authorAssociation}）は「対応」の対象外です。設定 allowedAuthorAssociations を確認してください。`);
         return;
     }
-    const repositoryFolder = getRepositoryFolder();
     const workspace = await pickWorkspace(await loadWorkspaces(repositoryFolder), `#${issue.number} ${issue.title} の作業先`);
     if (!workspace || !(await confirmBusySession(workspace))) return;
 
@@ -192,9 +193,11 @@ async function preparePullRequestWorkspace(pullRequest, repositoryFolder, onWork
 
 /**
  * PR の「対応」: 操作を選び、PR のブランチがあるワークスペースでプロンプト入りのセッションを開く。
+ * @param {{repository: object, folder: string}} target PR のリポジトリと、gh・git を実行するフォルダ
  * @param {string} [actionKey] 詳細画面のボタンから呼ぶときに操作を直接指定する
  */
-async function startPullRequest(context, repository, pullRequest, onWorkspacesChanged, actionKey) {
+async function startPullRequest(context, target, pullRequest, onWorkspacesChanged, actionKey) {
+    const { repository } = target;
     const key = actionKey || await pickPullRequestAction(pullRequest);
     if (!key) return;
     const action = PULL_REQUEST_ACTIONS[key];
@@ -202,7 +205,7 @@ async function startPullRequest(context, repository, pullRequest, onWorkspacesCh
         vscode.window.showWarningMessage(`PR #${pullRequest.number} の作成者（${pullRequest.authorAssociation}）は「${action.label.replace(/^\$\([^)]*\) /, '')}」の対象外です。`);
         return;
     }
-    const workspace = await preparePullRequestWorkspace(pullRequest, getRepositoryFolder(), onWorkspacesChanged);
+    const workspace = await preparePullRequestWorkspace(pullRequest, target.folder, onWorkspacesChanged);
     if (!workspace) return;
 
     // レビュー用テンプレートには第三者が書ける PR タイトルを入れない想定だが、{title} を使う設定も許す

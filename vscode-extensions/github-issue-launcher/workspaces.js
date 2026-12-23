@@ -132,6 +132,15 @@ async function countChanges(workspacePath) {
 }
 
 /**
+ * メインの worktree（git worktree list の先頭）のパスを返す。
+ * @param {string} cwd リポジトリの中のフォルダ
+ */
+async function getMainWorktreePath(cwd) {
+    const entries = parseWorktreeList(await runGit(['worktree', 'list', '--porcelain'], cwd));
+    return entries.length > 0 ? entries[0].path : null;
+}
+
+/**
  * repositoryPath を含むリポジトリのメイン＋worktree 一覧を、空き判定付きで返す。
  * @param {string} repositoryPath リポジトリ内の任意のフォルダ
  * @param {string[]} idleBranchPatterns 空きとみなす待機ブランチの glob
@@ -222,6 +231,7 @@ async function prepareBranch(workspace, branch, baseBranch) {
 module.exports = {
     GitError,
     listWorkspaces,
+    getMainWorktreePath,
     expandBranchTemplate,
     isValidBranchName,
     prepareBranch,

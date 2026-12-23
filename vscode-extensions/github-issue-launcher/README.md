@@ -6,7 +6,7 @@ VSCode で開いているリポジトリの Issue・PR を一覧・確認し、I
 
 ## できること
 
-- Issue / PR の一覧（ラベル・担当・CI・レビュー状態・未解決コメント数）と、メイン / worktree の空き状況
+- ワークスペースに開いている GitHub のリポジトリすべての、Issue / PR の一覧（ラベル・担当・CI・レビュー状態・未解決コメント数）と、メイン / worktree の空き状況
 - 詳細表示（本文・コメント・CI チェック・レビュー・インラインレビューコメント。コメントのファイル名からローカルの該当行へ飛べる）
 - Issue の「対応」: 作業先ワークスペースを選ぶ → 作業ブランチを作る → プロンプト入りの Claude Code セッションを開く
 - PR の「対応」: レビュー指摘に対応 / レビューする / CI 失敗を直す（CI 失敗時のみ）
@@ -19,19 +19,34 @@ Issue・PR の作成や編集、コメント投稿、worktree の作成・削除
 ビューは AI Tools マネージャー（`gitryotaguchi.ai-tools-manager`）のコンテナ `aiTools` の中に「Issue / PR」として出る。
 
 ```
-Issue / PR                     GitRyoTaguchi/ai-tools      [フィルタ] [更新]
-├─ Issue 4
-│   ├─ #9 コードレビューの厳密化…   enhancement · 2026/12/12 08:36   [対応] [ブラウザ]
-│   └─ ...
-├─ PR 2
-│   └─ #12 …   CI 失敗 · 変更要求 · 未解決 3 · feature/xxx        [対応] [ブラウザ]
-└─ ワークスペース 3
-    ├─ メイン       develop · 変更あり(1) · 使用中
-    └─ Worktree1   worktree/Worktree1 · クリーン · 空き           [新しいウィンドウで開く]
+Issue / PR                     3 リポジトリ                  [フィルタ] [更新]
+├─ ▼ owner/game-project        Issue 1 · PR 0
+│   ├─ Issue 1
+│   │   └─ #9 コードレビューの厳密化…   enhancement · 2026/12/12 08:36   [対応] [ブラウザ]
+│   ├─ PR 0
+│   └─ ワークスペース 2
+│       ├─ メイン       develop · 変更あり(1) · 使用中
+│       └─ Worktree1   worktree/Worktree1 · クリーン · 空き       [新しいウィンドウで開く]
+├─ ▶ owner/unity-core          Issue 0 · PR 0
+└─ ▶ owner/ai-tools            Issue 2 · PR 1
 ```
 
 - 行をクリックすると詳細が開く。右クリックで「URL をコピー」など
-- 見出しの横にリポジトリ名と、既定から変えているフィルタが出る
+- 見出しの横に、リポジトリ名（複数ならリポジトリ数）と、既定から変えているフィルタが出る
+
+### 複数のリポジトリ
+
+マルチルートのワークスペースでは、開いているフォルダのうち GitHub のリポジトリをすべて、リポジトリごとの節に出す。
+
+- 同じリポジトリのフォルダ（メインと worktree を両方開いている場合など）は 1 つにまとめる。
+  gh と git は、メインの worktree のフォルダが開かれていればそこで、無ければワークスペースで先に出てくるフォルダで実行する
+- Git ではない・GitHub ではないフォルダは出さない（理由は出力パネルの「Issue / PR ランチャー」に書く）
+- リポジトリが 1 つだけのときは、リポジトリの節を省いて Issue / PR / ワークスペースを直接出す
+- 最初のリポジトリだけ開いた状態で出し、以降の開閉は VSCode が覚える
+- 1 つのリポジトリで取得に失敗しても、ほかのリポジトリは表示する（失敗したリポジトリの節にエラーを出す）
+- 「対応」や詳細の表示は、その項目のリポジトリのフォルダとワークスペースを使う
+- フィルタは全リポジトリ共通。同時に取得するのは 4 リポジトリまで
+- 出したくないリポジトリは、ビューの「…」→「表示するリポジトリを選択」で外す（設定 `hiddenRepositories` に書かれる）
 
 ## 「対応」の流れ（Issue）
 
@@ -76,6 +91,7 @@ Claude Code のチャットタブ（`vscode://anthropic.claude-code/open?prompt=
 | 設定 | 既定値 | 説明 |
 | --- | --- | --- |
 | `aiTools.tools.githubIssueLauncher.enabled` | `true` | 拡張を有効にする。`false` にするとビューを隠し、一覧の定期更新と別ウィンドウからの起動要求の受け取りも止める。AI Tools のツール管理ビューから切り替えられる |
+| `hiddenRepositories` | `[]` | 一覧に出さないリポジトリ（`owner/name`）。「表示するリポジトリを選択」で書き換わる（ワークスペースを開いていればワークスペースの設定に書く） |
 | `launchMode` | `chatTab` | `chatTab`: チャットタブをプロンプト入力済みで開く（送信は手動）/ `terminal`: 統合ターミナルで `claude` CLI を起動（プロンプトは即送信される） |
 | `terminalCommand` | `claude` | `terminal` のときに起動する CLI。PATH に無ければフルパス |
 | `terminalArgs` | `["--permission-mode", "plan"]` | `terminal` のときの引数（末尾にプロンプトが付く）。即送信されるので既定はプランモード |
@@ -113,7 +129,8 @@ Claude Code のチャットタブ（`vscode://anthropic.claude-code/open?prompt=
 
 - **データ取得**: `gh api graphql`。`gh issue list --json` には作成者の種別（`authorAssociation`）が無いため GraphQL にした。
   Issue と PR の一覧は 1 回の呼び出しでまとめて取る。インラインのレビューコメントは `reviewThreads` から取る（解決済みかどうかも分かる）
-- **リポジトリの特定**: ウィンドウの先頭のフォルダで `gh repo view`
+- **リポジトリの特定**: ワークスペースの各フォルダで `gh repo view` と `git worktree list --porcelain`（同じリポジトリをまとめ、メインの worktree を探すため）。
+  結果はフォルダごとに覚え、ワークスペースのフォルダが変わったときだけ調べ直す
 - **ワークスペース一覧**: `git worktree list --porcelain` と、各ワークスペースの `git status --porcelain`
 - **動作中のセッション**: `~/.claude/sessions/<pid>.json` の `cwd`（プロセスが生きているものだけ）。入れ子の worktree は最も深く一致するものに数える。
   Claude Code の内部仕様なので、読めなければ「セッション不明」と表示し、空き判定には使わない
@@ -127,7 +144,7 @@ Claude Code のチャットタブ（`vscode://anthropic.claude-code/open?prompt=
 - **ターミナル方式**: シェルを経由せず `claude` を直接起動する（改行や引用符をエスケープせずに渡すため）。`claude` が終了するとターミナルも閉じる。
   ターミナルから起動したセッションに VSCode の差分表示などの IDE 連携が効くかは未検証
 - **セッションの判定**: セッションの `cwd` は起動時のフォルダなので、セッションの途中で `cd` した先は判定できない
-- **複数フォルダのワークスペース**: 先頭のフォルダのリポジトリだけを対象にする
+- **ワークスペースに開いていないリポジトリ**は出せない（フォルダを追加すれば出る）
 - AI Tools マネージャーが入っていないと、`extensionDependencies` のためこの拡張は有効にならない
 - macOS / Linux では未検証
 
