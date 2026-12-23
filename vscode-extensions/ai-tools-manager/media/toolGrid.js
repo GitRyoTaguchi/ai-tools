@@ -41,6 +41,38 @@
         return node;
     }
 
+    /** 目のアイコン（表示中は開いた目、非表示は斜線の入った目）を SVG で作る */
+    function eyeIcon(visible) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        const shapes = [
+            ['path', { d: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z' }],
+            ['circle', { cx: '12', cy: '12', r: '3' }],
+        ];
+        if (!visible) shapes.push(['path', { d: 'M4 4l16 16' }]);
+        for (const [tag, attributes] of shapes) {
+            const shape = document.createElementNS(ns, tag);
+            for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+            svg.appendChild(shape);
+        }
+        return svg;
+    }
+
+    /** ビューの表示・非表示を切り替える目のボタン */
+    function visibilityButton(card) {
+        const label = card.enabled
+            ? `${card.displayName} のビューを隠す（無効にして処理も止める）`
+            : `${card.displayName} のビューを表示する（有効にする）`;
+        const node = button('', card.enabled ? 'visibility on' : 'visibility off', label,
+            () => post('action', { action: card.enabled ? 'disable' : 'enable', id: card.id }));
+        node.setAttribute('aria-label', label);
+        node.setAttribute('aria-pressed', String(card.enabled));
+        node.appendChild(eyeIcon(card.enabled));
+        return node;
+    }
+
     /** アイコン。SVG は mask にして文字色で塗る。無ければ頭文字を出す */
     function buildIcon(card, icon) {
         const box = element('div', 'icon');
@@ -68,7 +100,7 @@
     function buildTooltip(card) {
         const lines = [card.displayName];
         if (card.description) lines.push(card.description);
-        lines.push(`${card.stateLabel}${card.enabled ? '' : '（無効）'}  ${card.versionText}`);
+        lines.push(`${card.stateLabel}${card.enabled ? '' : '（非表示）'}  ${card.versionText}`);
         if (card.focus.available) {
             lines.push('クリックでビューを開く');
             if (card.focus.note) lines.push(card.focus.note);
@@ -121,14 +153,7 @@
         } else if (card.primaryAction === 'update') {
             actions.appendChild(button('更新', 'primary', null, () => post('action', { action: 'update', id: card.id })));
         }
-        if (card.canToggle) {
-            const toggle = button(card.enabled ? '有効' : '無効', 'toggle',
-                card.enabled ? 'クリックで無効にする（ビューを隠す）' : 'クリックで有効にする',
-                () => post('action', { action: card.enabled ? 'disable' : 'enable', id: card.id }));
-            toggle.setAttribute('aria-pressed', String(card.enabled));
-            if (card.enabled) toggle.classList.add('on');
-            actions.appendChild(toggle);
-        }
+        if (card.canToggle) actions.appendChild(visibilityButton(card));
         if (card.isSelf) actions.appendChild(element('span', 'self', 'このビュー'));
         if (card.menuActions.length > 0) {
             actions.appendChild(button('⋯', 'more', 'ほかの操作（ビューの場所を変える・アンインストールなど）', () => post('action', { action: 'menu', id: card.id })));

@@ -93,7 +93,9 @@ body.dragging .drop-zones {
     outline-offset: -1px;
 }
 
-.card.disabled .head {
+/* 非表示（無効）のカードは、目のボタン以外を薄くする */
+.card.disabled .icon,
+.card.disabled .text {
     opacity: 0.55;
 }
 
@@ -217,8 +219,33 @@ button.primary:hover {
     background: var(--vscode-button-hoverBackground);
 }
 
-button.toggle.on {
-    color: var(--vscode-testing-iconPassed, #3fb950);
+/* ビューの表示・非表示を切り替える目のボタン */
+button.visibility {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    padding: 3px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--vscode-icon-foreground, var(--vscode-foreground));
+}
+
+button.visibility:hover {
+    background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground));
+}
+
+button.visibility.off {
+    color: var(--vscode-disabledForeground, var(--vscode-descriptionForeground));
+}
+
+button.visibility svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 button.more {
